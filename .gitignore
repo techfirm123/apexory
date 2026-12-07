@@ -1,0 +1,42 @@
+
+# Node
+node_modules/
+.pnpm-store/
+
+# Frontend build
+dist/
+coverage/
+
+# Rust build
+target/
+src-tauri/target/
+
+# Generated Tauri schemas
+src-tauri/gen/schemas/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+pnpm-debug.log*
+npm-debug.log*
+
+# TypeScript
+*.tsbuildinfo
+
+# macOS
+.DS_Store
+
+# IDE
+.idea/
+.vscode/
+
+# Test output
+test-results/
+playwright-report/
+
+# Rust backups
+**/*.rs.bk

@@ -1,0 +1,7 @@
+
+/target
+
+/gen/schemas
+
+# Rust backups
+**/*.rs.bk
