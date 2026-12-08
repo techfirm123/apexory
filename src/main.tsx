@@ -5,6 +5,7 @@ import ReactDOM from "react-dom/client";
 import App from "./App";
 import "./styles.css";
 import "./apexory-design.css";
+import "./command-centre.css";
 
 const rootElement = document.getElementById("root");
 

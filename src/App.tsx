@@ -24,6 +24,7 @@ import {
   History,
   LayoutDashboard,
   LoaderCircle,
+  LockKeyhole,
   PanelLeftClose,
   PanelLeftOpen,
   RefreshCw,
@@ -111,6 +112,8 @@ const modules = [
 
 type ModuleId = (typeof modules)[number]["id"];
 
+type ActiveModule = ModuleId | "settings";
+
 const navigationGroups: {
   title: string;
   ids: ModuleId[];
@@ -133,17 +136,95 @@ const navigationGroups: {
   },
   {
     title: "EXPLORE",
-    ids: [
-      "historical-universe"
-    ]
+    ids: ["historical-universe"]
   },
   {
     title: "INTELLIGENCE",
-    ids: [
-      "ai-race-analyst"
-    ]
+    ids: ["ai-race-analyst"]
   }
 ];
+
+const universeNodes = [
+  {
+    moduleId: "race-intelligence",
+    category: "ANALYSE",
+    title: "Race Intelligence",
+    detail: "Laps · pace · telemetry",
+    position: "top-left",
+    icon: Activity
+  },
+  {
+    moduleId: "driver-team-analytics",
+    category: "COMPARE",
+    title: "Drivers & teams",
+    detail: "Performance · trends",
+    position: "top-right",
+    icon: Users
+  },
+  {
+    moduleId: "race-centre",
+    category: "FOLLOW",
+    title: "Race Centre",
+    detail: "Events · circuits",
+    position: "middle-left",
+    icon: Flag
+  },
+  {
+    moduleId: "historical-universe",
+    category: "DISCOVER",
+    title: "F1 history",
+    detail: "Seasons · milestones",
+    position: "middle-right",
+    icon: History
+  },
+  {
+    moduleId: "strategy-lab",
+    category: "EXPERIMENT",
+    title: "Strategy Lab",
+    detail: "Tyres · pit windows",
+    position: "bottom-left",
+    icon: FlaskConical
+  },
+  {
+    moduleId: "team-principal",
+    category: "CREATE",
+    title: "Team Principal",
+    detail: "Build · develop · race",
+    position: "bottom-right",
+    icon: Trophy
+  }
+] as const;
+
+const investigationPrompts = [
+  {
+    moduleId: "race-intelligence",
+    eyebrow: "RACE ANALYSIS",
+    title: "What changed the race pace?",
+    description: "Trace the story through sessions, laps and telemetry.",
+    icon: Activity
+  },
+  {
+    moduleId: "driver-team-analytics",
+    eyebrow: "PERFORMANCE",
+    title: "Where is a driver finding time?",
+    description: "Explore pace, consistency and team comparisons.",
+    icon: Users
+  },
+  {
+    moduleId: "strategy-lab",
+    eyebrow: "RACE STRATEGY",
+    title: "How could a different stop change the race?",
+    description: "Experiment with tyre choices and pit windows.",
+    icon: FlaskConical
+  },
+  {
+    moduleId: "historical-universe",
+    eyebrow: "F1 HISTORY",
+    title: "How has the sport evolved?",
+    description: "Explore eras, circuits, constructors and milestones.",
+    icon: History
+  }
+] as const;
 
 // ============================================================
 // SHARED UTILITIES
@@ -179,10 +260,12 @@ function runtimeSummary(state: RuntimeStatusState): string {
 // SHARED UI COMPONENTS
 // ============================================================
 
+type StatusTone = "success" | "warning" | "neutral";
+
 function StatusIndicator({
   tone = "neutral"
 }: {
-  tone?: "success" | "warning" | "neutral";
+  tone?: StatusTone;
 }) {
   return (
     <span
@@ -195,7 +278,7 @@ function StatusIndicator({
 function Brand() {
   return (
     <div className="brand-lockup">
-      <div className="brand-symbol">
+      <div className="brand-symbol" aria-hidden="true">
         A<span>.</span>
       </div>
 
@@ -213,7 +296,7 @@ function Brand() {
 
 type SidebarProps = {
   collapsed: boolean;
-  activeModule: ModuleId | "settings";
+  activeModule: ActiveModule;
   onNavigate: (id: ModuleId) => void;
   onToggleCollapse: () => void;
   onOpenSettings: () => void;
@@ -229,6 +312,7 @@ function Sidebar({
   return (
     <aside
       className={`sidebar ${collapsed ? "sidebar-collapsed" : ""}`}
+      aria-label="Application sidebar"
     >
       <div className="sidebar-brand">
         <Brand />
@@ -246,10 +330,7 @@ function Sidebar({
         aria-label="Application navigation"
       >
         {navigationGroups.map((group) => (
-          <div
-            className="navigation-group"
-            key={group.title}
-          >
+          <div className="navigation-group" key={group.title}>
             {!collapsed && (
               <div className="navigation-group-label">
                 {group.title}
@@ -257,30 +338,23 @@ function Sidebar({
             )}
 
             {group.ids.map((id) => {
-              const item = modules.find(
-                (module) => module.id === id
-              );
+              const item = modules.find((module) => module.id === id);
 
               if (!item) {
                 return null;
               }
 
               const Icon = item.icon;
+              const active = activeModule === item.id;
 
               return (
                 <button
                   key={item.id}
                   type="button"
-                  className={`navigation-item ${
-                    activeModule === item.id
-                      ? "navigation-item-active"
-                      : ""
-                  }`}
+                  className={`navigation-item ${active ? "navigation-item-active" : ""}`}
                   onClick={() => onNavigate(item.id)}
                   title={collapsed ? item.title : undefined}
-                  aria-current={
-                    activeModule === item.id ? "page" : undefined
-                  }
+                  aria-current={active ? "page" : undefined}
                 >
                   <Icon size={17} strokeWidth={1.8} />
 
@@ -290,9 +364,7 @@ function Sidebar({
                         {item.title}
                       </span>
 
-                      {item.id === "command-centre" && (
-                        <span className="navigation-active-marker" />
-                      )}
+                      {active && <span className="navigation-active-marker" />}
                     </>
                   )}
                 </button>
@@ -305,19 +377,12 @@ function Sidebar({
       <div className="sidebar-bottom">
         <button
           type="button"
-          className={`navigation-item settings-navigation ${
-            activeModule === "settings"
-              ? "navigation-item-active"
-              : ""
-          }`}
+          className={`navigation-item settings-navigation ${activeModule === "settings" ? "navigation-item-active" : ""}`}
           onClick={onOpenSettings}
           title={collapsed ? "Application Settings" : undefined}
-          aria-current={
-            activeModule === "settings" ? "page" : undefined
-          }
+          aria-current={activeModule === "settings" ? "page" : undefined}
         >
           <Settings2 size={17} strokeWidth={1.8} />
-
           {!collapsed && (
             <span className="navigation-item-label">
               Application Settings
@@ -331,13 +396,13 @@ function Sidebar({
           onClick={onToggleCollapse}
           title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          aria-expanded={!collapsed}
         >
           {collapsed ? (
             <PanelLeftOpen size={17} />
           ) : (
             <PanelLeftClose size={17} />
           )}
-
           {!collapsed && <span>Collapse sidebar</span>}
         </button>
 
@@ -353,7 +418,7 @@ function Sidebar({
 }
 
 // ============================================================
-// TOPBAR
+// TOP BAR
 // ============================================================
 
 function RuntimeStatusPill({
@@ -361,7 +426,7 @@ function RuntimeStatusPill({
 }: {
   state: RuntimeStatusState;
 }) {
-  const tone =
+  const tone: StatusTone =
     state.status === "ready"
       ? "success"
       : state.status === "error"
@@ -369,13 +434,12 @@ function RuntimeStatusPill({
         : "neutral";
 
   return (
-    <div className="runtime-pill">
+    <div className="runtime-pill" role="status" aria-live="polite">
       {state.status === "checking" ? (
         <LoaderCircle size={13} className="spinning-icon" />
       ) : (
         <StatusIndicator tone={tone} />
       )}
-
       <span>{runtimeSummary(state)}</span>
     </div>
   );
@@ -460,17 +524,15 @@ function RuntimeRow({
   label: string;
   value: string;
   detail: string;
-  tone: "success" | "neutral" | "warning";
+  tone: StatusTone;
 }) {
   return (
     <div className="runtime-row">
       <div className="runtime-row-icon">{icon}</div>
-
       <div className="runtime-row-copy">
         <strong>{label}</strong>
         <span>{detail}</span>
       </div>
-
       <div className={`runtime-row-value runtime-value-${tone}`}>
         <StatusIndicator tone={tone} />
         <span>{value}</span>
@@ -493,11 +555,11 @@ function RuntimePanel({
   const failed = state.status === "error";
 
   return (
-    <section className="runtime-panel">
+    <section className="runtime-panel" aria-labelledby="workspace-health-title">
       <div className="panel-header">
         <div>
           <span className="panel-eyebrow">SYSTEM OVERVIEW</span>
-          <h2>Workspace health</h2>
+          <h2 id="workspace-health-title">Workspace health</h2>
         </div>
 
         <button
@@ -518,44 +580,16 @@ function RuntimePanel({
         icon={<Gauge size={16} />}
         label="Desktop runtime"
         detail="Native application environment"
-        value={
-          ready
-            ? "Connected"
-            : checking
-              ? "Checking"
-              : "Unavailable"
-        }
-        tone={
-          ready
-            ? "success"
-            : failed
-              ? "warning"
-              : "neutral"
-        }
+        value={ready ? "Connected" : checking ? "Checking" : "Unavailable"}
+        tone={ready ? "success" : failed ? "warning" : "neutral"}
       />
 
       <RuntimeRow
         icon={<Database size={16} />}
         label="Local database"
-        detail={
-          ready
-            ? `Schema version ${state.data.schemaVersion}`
-            : "SQLite workspace"
-        }
-        value={
-          ready
-            ? "Ready"
-            : checking
-              ? "Checking"
-              : "Unavailable"
-        }
-        tone={
-          ready
-            ? "success"
-            : failed
-              ? "warning"
-              : "neutral"
-        }
+        detail={ready ? `Schema version ${state.data.schemaVersion}` : "SQLite workspace"}
+        value={ready ? "Ready" : checking ? "Checking" : "Unavailable"}
+        tone={ready ? "success" : failed ? "warning" : "neutral"}
       />
 
       <RuntimeRow
@@ -575,7 +609,7 @@ function RuntimePanel({
       />
 
       {failed && (
-        <div className="runtime-error">
+        <div className="runtime-error" role="alert">
           <CircleAlert size={15} />
           <span>{state.message}</span>
         </div>
@@ -584,9 +618,7 @@ function RuntimePanel({
       {ready && (
         <div className="database-footnote">
           <span>LOCAL DATABASE SIZE</span>
-          <strong>
-            {formatBytes(state.data.databaseSizeBytes)}
-          </strong>
+          <strong>{formatBytes(state.data.databaseSizeBytes)}</strong>
         </div>
       )}
     </section>
@@ -594,7 +626,7 @@ function RuntimePanel({
 }
 
 // ============================================================
-// COMMAND CENTRE
+// COMMAND CENTRE — CONNECTED F1 EXPLORATION WORKSPACE
 // ============================================================
 
 type CommandCentreProps = RuntimeProps & {
@@ -607,167 +639,224 @@ function CommandCentre({
   onNavigate
 }: CommandCentreProps) {
   return (
-    <div className="page-content">
-      <div className="page-heading">
-        <div>
+    <div className="page-content command-centre-page">
+      <section className="command-intro">
+        <div className="command-intro-copy">
           <div className="page-eyebrow">
             <span className="eyebrow-line" />
-            YOUR PERSONAL WORKSPACE
+            YOUR PERSONAL F1 WORKSPACE
           </div>
 
           <h1>
-            The world of F1.
-            <br />
-            <span>At your command.</span>
+            The sport, <span>connected.</span>
           </h1>
 
           <p>
-            Your personal space to discover, analyse and
-            experiment with Formula 1. Everything begins here.
+            Move between racing, engineering, performance and history.
+            Follow your curiosity and explore Formula 1 from every angle.
           </p>
         </div>
 
-        <div className="page-heading-tag">
-          <span className="heading-tag-dot" />
-          LOCAL-FIRST ENVIRONMENT
+        <div className="command-intro-meta">
+          <span className="command-local-dot" />
+          <span>LOCAL-FIRST WORKSPACE</span>
         </div>
-      </div>
+      </section>
 
-      <div className="dashboard-top-grid">
-        <section className="welcome-panel">
-          <div className="welcome-panel-top">
-            <span className="welcome-label">
-              APEXORY / PERSONAL INTELLIGENCE CENTRE
+      <div className="command-overview-grid">
+        <section className="universe-panel" aria-labelledby="universe-title">
+          <div className="universe-panel-heading">
+            <div>
+              <span className="panel-eyebrow">EXPLORE THE SPORT</span>
+              <h2 id="universe-title">One sport. Many connected stories.</h2>
+              <p>Select a domain to open its dedicated workspace.</p>
+            </div>
+
+            <span className="universe-panel-tag">
+              <span />
+              INTERACTIVE MAP
             </span>
-            <span className="welcome-index">001</span>
           </div>
 
-          <div className="welcome-panel-main">
-            <div className="welcome-copy">
-              <span className="welcome-kicker">
-                A NEW WAY TO EXPLORE FORMULA 1
-              </span>
+          <div className="universe-map" role="group" aria-label="Interactive map of Formula 1 exploration areas">
+            <svg
+              className="universe-connectors"
+              viewBox="0 0 1000 365"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            >
+              <defs>
+                <linearGradient id="universe-line" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stopColor="#c8ef69" stopOpacity="0.1" />
+                  <stop offset="50%" stopColor="#c8ef69" stopOpacity="0.48" />
+                  <stop offset="100%" stopColor="#8ebd91" stopOpacity="0.12" />
+                </linearGradient>
+              </defs>
+              <g fill="none" stroke="url(#universe-line)" strokeWidth="1.5" strokeDasharray="5 8">
+                <path d="M500 182 L220 52" />
+                <path d="M500 182 L780 52" />
+                <path d="M500 182 L125 182" />
+                <path d="M500 182 L875 182" />
+                <path d="M500 182 L220 313" />
+                <path d="M500 182 L780 313" />
+              </g>
+              <g fill="#c8ef69">
+                <circle cx="500" cy="182" r="4" />
+                <circle cx="220" cy="52" r="3" />
+                <circle cx="780" cy="52" r="3" />
+                <circle cx="125" cy="182" r="3" />
+                <circle cx="875" cy="182" r="3" />
+                <circle cx="220" cy="313" r="3" />
+                <circle cx="780" cy="313" r="3" />
+              </g>
+            </svg>
 
-              <h2>
-                More than a race.
-                <br />
-                <span>A world to explore.</span>
-              </h2>
-
-              <p>
-                Investigate the details. Understand the decisions.
-                Experiment with possibilities. Build your own
-                Formula 1 universe.
-              </p>
-
-              <button
-                type="button"
-                className="primary-action"
-                onClick={() => onNavigate("historical-universe")}
-              >
-                Explore the F1 universe
-                <ArrowRight size={16} />
-              </button>
+            <div className="universe-core" aria-hidden="true">
+              <div className="universe-core-orbit universe-core-orbit-one" />
+              <div className="universe-core-orbit universe-core-orbit-two" />
+              <div className="universe-core-mark">F1</div>
+              <span>THE SPORT</span>
             </div>
 
-            <div className="welcome-mark" aria-hidden="true">
-              <div className="welcome-ring welcome-ring-one" />
-              <div className="welcome-ring welcome-ring-two" />
-              <div className="welcome-ring welcome-ring-three" />
-              <div className="welcome-core">A</div>
-              <div className="welcome-orbit-dot" />
-            </div>
+            {universeNodes.map((node) => {
+              const Icon = node.icon;
+
+              return (
+                <button
+                  key={node.moduleId}
+                  type="button"
+                  className={`universe-node universe-node-${node.position}`}
+                  onClick={() => onNavigate(node.moduleId)}
+                  aria-label={`Open ${node.title}: ${node.detail}`}
+                >
+                  <span className="universe-node-icon">
+                    <Icon size={17} strokeWidth={1.8} />
+                  </span>
+                  <span className="universe-node-copy">
+                    <span className="universe-node-category">{node.category}</span>
+                    <strong>{node.title}</strong>
+                    <small>{node.detail}</small>
+                  </span>
+                  <ArrowUpRight className="universe-node-arrow" size={14} />
+                </button>
+              );
+            })}
           </div>
 
-          <div className="welcome-panel-bottom">
-            <span>DISCOVER</span>
-            <span className="welcome-separator">/</span>
-            <span>UNDERSTAND</span>
-            <span className="welcome-separator">/</span>
-            <span>EXPERIMENT</span>
+          <div className="universe-panel-footer">
+            <span>Choose a lens. Follow the connections.</span>
+            <span>06 EXPLORATION DOMAINS</span>
           </div>
         </section>
 
-        <RuntimePanel
-          state={state}
-          refresh={refresh}
-        />
+        <aside className="command-side-column">
+          <RuntimePanel state={state} refresh={refresh} />
+
+          <section className="local-first-card">
+            <div className="local-first-card-icon">
+              <LockKeyhole size={18} />
+            </div>
+            <div className="local-first-card-copy">
+              <span className="panel-eyebrow">YOUR WORKSPACE, YOURS</span>
+              <h3>Local by design.</h3>
+              <p>
+                Your Apexory workspace lives on your device. F1 data sources
+                and AI providers will be added deliberately, with their status
+                made clear.
+              </p>
+            </div>
+            <span className="local-first-card-mark" aria-hidden="true">
+              <CheckCircle2 size={15} />
+            </span>
+          </section>
+        </aside>
       </div>
 
-      <div className="section-title-row">
-        <div>
-          <span className="panel-eyebrow">YOUR TOOLKIT</span>
-          <h2>Explore Apexory</h2>
-          <p>
-            Your Formula 1 workspaces, each built for a
-            different way of exploring the sport.
-          </p>
+      <section className="investigation-section" aria-labelledby="investigation-title">
+        <div className="investigation-heading">
+          <div>
+            <span className="panel-eyebrow">FOLLOW YOUR CURIOSITY</span>
+            <h2 id="investigation-title">Start with a question.</h2>
+            <p>Choose a direction. Apexory will give each investigation its own workspace.</p>
+          </div>
+          <span className="investigation-heading-note">YOUR NEXT DISCOVERY</span>
         </div>
 
-        <span className="module-count">08 MODULES</span>
-      </div>
+        <div className="investigation-grid">
+          {investigationPrompts.map((prompt, index) => {
+            const Icon = prompt.icon;
 
-      <div className="module-grid">
-        {modules.slice(1).map((module, index) => {
-          const Icon = module.icon;
-
-          return (
-            <button
-              type="button"
-              className="module-card"
-              key={module.id}
-              onClick={() => onNavigate(module.id)}
-            >
-              <div className="module-card-top">
-                <div className="module-icon">
-                  <Icon size={19} strokeWidth={1.7} />
-                </div>
-
-                <span className="module-card-index">
-                  {String(index + 2).padStart(2, "0")}
-                </span>
-              </div>
-
-              <div className="module-card-content">
-                <span className="module-eyebrow">
-                  {module.eyebrow}
+            return (
+              <button
+                type="button"
+                className="investigation-card"
+                key={prompt.moduleId}
+                onClick={() => onNavigate(prompt.moduleId)}
+              >
+                <span className="investigation-card-top">
+                  <span className="investigation-card-icon">
+                    <Icon size={18} strokeWidth={1.8} />
+                  </span>
+                  <span className="investigation-card-index">
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
                 </span>
 
-                <h3>{module.title}</h3>
-                <p>{module.description}</p>
-              </div>
-
-              <div className="module-card-bottom">
-                <span className="module-stage">
-                  {module.stage.toUpperCase()}
+                <span className="investigation-card-copy">
+                  <span className="investigation-card-eyebrow">{prompt.eyebrow}</span>
+                  <strong>{prompt.title}</strong>
+                  <small>{prompt.description}</small>
                 </span>
-                <ArrowUpRight size={15} />
-              </div>
-            </button>
-          );
-        })}
-      </div>
 
-      <section className="foundation-banner">
-        <div className="foundation-symbol">
-          <Sparkles size={19} />
+                <span className="investigation-card-action">
+                  OPEN WORKSPACE
+                  <ArrowUpRight size={14} />
+                </span>
+              </button>
+            );
+          })}
         </div>
-
-        <div className="foundation-copy">
-          <strong>A foundation built around your data.</strong>
-          <p>
-            Apexory keeps your workspace, preferences and
-            research local. External F1 data and AI providers
-            will be configured independently as their
-            capabilities are introduced.
-          </p>
-        </div>
-
-        <span className="foundation-status">
-          LOCAL WORKSPACE
-          <CheckCircle2 size={15} />
-        </span>
       </section>
+
+      <section className="analyst-entry-card">
+        <div className="analyst-entry-visual" aria-hidden="true">
+          <div className="analyst-entry-orbit analyst-entry-orbit-one" />
+          <div className="analyst-entry-orbit analyst-entry-orbit-two" />
+          <div className="analyst-entry-visual-core">
+            <BrainCircuit size={23} />
+          </div>
+        </div>
+
+        <div className="analyst-entry-copy">
+          <span className="panel-eyebrow">APEXORY INTELLIGENCE</span>
+          <h2>Bring a question to the pit wall.</h2>
+          <p>
+            The AI Race Analyst will become your research companion for F1
+            concepts, race analysis and strategy exploration. Provider setup
+            is not yet configured.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          className="secondary-action analyst-entry-action"
+          onClick={() => onNavigate("ai-race-analyst")}
+        >
+          Explore AI Race Analyst
+          <ArrowRight size={15} />
+        </button>
+      </section>
+
+      <div className="command-data-note">
+        <Database size={15} />
+        <p>
+          <strong>Data integrity matters.</strong> Championship figures,
+          schedules, results and telemetry will appear only when a supported
+          source has been connected and its data imported. No live or historical
+          figures are being simulated in this workspace.
+        </p>
+        <span>AWAITING F1 DATA</span>
+      </div>
     </div>
   );
 }
@@ -793,7 +882,6 @@ function ModuleView({
             <span className="eyebrow-line" />
             {module.eyebrow}
           </div>
-
           <h1>{module.title}</h1>
           <p>{module.description}</p>
         </div>
@@ -808,29 +896,18 @@ function ModuleView({
         <div className="coming-icon">
           <Icon size={34} strokeWidth={1.5} />
         </div>
-
-        <span className="coming-eyebrow">
-          THE APEXORY EXPERIENCE
-        </span>
-
+        <span className="coming-eyebrow">THE APEXORY EXPERIENCE</span>
         <h2>
           This workspace is
           <br />
           <span>being prepared.</span>
         </h2>
-
         <p>
-          We are building this experience in complete,
-          validated milestones. Its data, interactions
-          and visualisations will arrive as their
+          We are building this experience in complete, validated milestones.
+          Its data, interactions and visualisations will arrive as their
           foundations are completed.
         </p>
-
-        <button
-          type="button"
-          className="primary-action"
-          onClick={onReturn}
-        >
+        <button type="button" className="primary-action" onClick={onReturn}>
           Return to Command Centre
           <ArrowRight size={16} />
         </button>
@@ -857,17 +934,12 @@ function SettingsView({
             <span className="eyebrow-line" />
             PREFERENCES & CONFIGURATION
           </div>
-
           <h1>
             Application
             <br />
             <span>settings.</span>
           </h1>
-
-          <p>
-            Your local application environment and
-            configuration information.
-          </p>
+          <p>Your local application environment and configuration information.</p>
         </div>
       </div>
 
@@ -876,7 +948,6 @@ function SettingsView({
           <div className="module-icon">
             <Database size={19} />
           </div>
-
           <div>
             <h2>Local workspace</h2>
             <p>Application persistence and storage</p>
@@ -885,46 +956,29 @@ function SettingsView({
 
         <div className="settings-detail">
           <span>Application version</span>
-          <strong>
-            {ready ? state.data.appVersion : "Unavailable"}
-          </strong>
+          <strong>{ready ? state.data.appVersion : "Unavailable"}</strong>
         </div>
-
         <div className="settings-detail">
           <span>Database engine</span>
           <strong>SQLite</strong>
         </div>
-
         <div className="settings-detail">
           <span>Database status</span>
           <strong>
-            {ready && state.data.databaseReady
-              ? "Ready"
-              : "Checking / Unavailable"}
+            {ready && state.data.databaseReady ? "Ready" : "Checking / Unavailable"}
           </strong>
         </div>
-
         <div className="settings-detail">
           <span>Schema version</span>
-          <strong>
-            {ready ? state.data.schemaVersion : "—"}
-          </strong>
+          <strong>{ready ? state.data.schemaVersion : "—"}</strong>
         </div>
-
         <div className="settings-detail">
           <span>Database size</span>
-          <strong>
-            {ready
-              ? formatBytes(state.data.databaseSizeBytes)
-              : "—"}
-          </strong>
+          <strong>{ready ? formatBytes(state.data.databaseSizeBytes) : "—"}</strong>
         </div>
-
         <div className="settings-detail">
           <span>Storage location</span>
-          <strong>
-            {ready ? state.data.storageLocation : "—"}
-          </strong>
+          <strong>{ready ? state.data.storageLocation : "—"}</strong>
         </div>
 
         <button
@@ -939,11 +993,10 @@ function SettingsView({
 
       <div className="settings-note">
         <Sparkles size={17} />
-
         <p>
-          Appearance, workspace customisation, data-source
-          configuration, AI provider settings and profile
-          management will be introduced in subsequent milestones.
+          Appearance, workspace customisation, data-source configuration, AI
+          provider settings and profile management will be introduced in
+          subsequent milestones.
         </p>
       </div>
     </div>
@@ -972,13 +1025,11 @@ function CommandPalette({
       return modules;
     }
 
-    return modules.filter((module) => {
-      return (
-        module.title.toLowerCase().includes(normalizedQuery) ||
-        module.description.toLowerCase().includes(normalizedQuery) ||
-        module.eyebrow.toLowerCase().includes(normalizedQuery)
-      );
-    });
+    return modules.filter((module) => (
+      module.title.toLowerCase().includes(normalizedQuery) ||
+      module.description.toLowerCase().includes(normalizedQuery) ||
+      module.eyebrow.toLowerCase().includes(normalizedQuery)
+    ));
   }, [query]);
 
   return (
@@ -998,7 +1049,6 @@ function CommandPalette({
       >
         <div className="palette-search">
           <Search size={18} />
-
           <input
             autoFocus
             type="text"
@@ -1007,7 +1057,6 @@ function CommandPalette({
             onChange={(event) => setQuery(event.target.value)}
             aria-label="Search application modules"
           />
-
           <button
             type="button"
             onClick={onClose}
@@ -1042,12 +1091,10 @@ function CommandPalette({
                   <div className="palette-result-icon">
                     <Icon size={17} />
                   </div>
-
                   <div className="palette-result-copy">
                     <strong>{module.title}</strong>
                     <span>{module.eyebrow}</span>
                   </div>
-
                   <ChevronRight size={16} />
                 </button>
               );
@@ -1056,15 +1103,8 @@ function CommandPalette({
         </div>
 
         <div className="palette-footer">
-          <span>
-            <kbd>↵</kbd>
-            Select a workspace
-          </span>
-
-          <span>
-            <kbd>ESC</kbd>
-            Close
-          </span>
+          <span><kbd>↵</kbd> Select a workspace</span>
+          <span><kbd>ESC</kbd> Close</span>
         </div>
       </section>
     </div>
@@ -1080,9 +1120,7 @@ function ApplicationStatusBar({
 }: {
   state: RuntimeStatusState;
 }) {
-  const ready =
-    state.status === "ready" &&
-    state.data.databaseReady;
+  const ready = state.status === "ready" && state.data.databaseReady;
 
   return (
     <footer className="application-status-bar">
@@ -1091,9 +1129,7 @@ function ApplicationStatusBar({
           <StatusIndicator tone={ready ? "success" : "neutral"} />
           LOCAL WORKSPACE
         </span>
-
         <span className="status-bar-divider" />
-
         <span className="status-bar-item">
           <Database size={12} />
           {ready ? "SQLITE READY" : "CHECKING STORAGE"}
@@ -1113,14 +1149,9 @@ function ApplicationStatusBar({
 // ============================================================
 
 export default function App() {
-  const [activeModule, setActiveModule] =
-    useState<ModuleId | "settings">("command-centre");
-
-  const [sidebarCollapsed, setSidebarCollapsed] =
-    useState(false);
-
-  const [commandPaletteOpen, setCommandPaletteOpen] =
-    useState(false);
+  const [activeModule, setActiveModule] = useState<ActiveModule>("command-centre");
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
 
   const {
     state: runtimeState,
@@ -1131,10 +1162,9 @@ export default function App() {
     (module) => module.id === activeModule
   );
 
-  const pageTitle =
-    activeModule === "settings"
-      ? "Application Settings"
-      : activeModuleDefinition?.title ?? "Command Centre";
+  const pageTitle = activeModule === "settings"
+    ? "Application Settings"
+    : activeModuleDefinition?.title ?? "Command Centre";
 
   const navigate = useCallback((id: ModuleId) => {
     setActiveModule(id);
@@ -1150,10 +1180,7 @@ export default function App() {
     function handleKeyboardShortcut(event: KeyboardEvent) {
       const modifierPressed = event.metaKey || event.ctrlKey;
 
-      if (
-        modifierPressed &&
-        event.key.toLowerCase() === "k"
-      ) {
+      if (modifierPressed && event.key.toLowerCase() === "k") {
         event.preventDefault();
         setCommandPaletteOpen(true);
         return;
@@ -1165,12 +1192,8 @@ export default function App() {
         return;
       }
 
-      if (
-        modifierPressed &&
-        /^[1-8]$/.test(event.key)
-      ) {
+      if (modifierPressed && /^[1-8]$/.test(event.key)) {
         event.preventDefault();
-
         const selectedModule = modules[Number(event.key) - 1];
 
         if (selectedModule) {
@@ -1186,25 +1209,16 @@ export default function App() {
     }
 
     window.addEventListener("keydown", handleKeyboardShortcut);
-
-    return () => {
-      window.removeEventListener("keydown", handleKeyboardShortcut);
-    };
+    return () => window.removeEventListener("keydown", handleKeyboardShortcut);
   }, [navigate, openSettings]);
 
   return (
-    <div
-      className={`app-shell ${
-        sidebarCollapsed ? "app-shell-collapsed" : ""
-      }`}
-    >
+    <div className={`app-shell ${sidebarCollapsed ? "app-shell-collapsed" : ""}`}>
       <Sidebar
         collapsed={sidebarCollapsed}
         activeModule={activeModule}
         onNavigate={navigate}
-        onToggleCollapse={() => {
-          setSidebarCollapsed((current) => !current);
-        }}
+        onToggleCollapse={() => setSidebarCollapsed((current) => !current)}
         onOpenSettings={openSettings}
       />
 
@@ -1219,10 +1233,7 @@ export default function App() {
 
         <main className="main-viewport">
           {activeModule === "settings" ? (
-            <SettingsView
-              state={runtimeState}
-              refresh={refresh}
-            />
+            <SettingsView state={runtimeState} refresh={refresh} />
           ) : activeModule === "command-centre" ? (
             <CommandCentre
               state={runtimeState}
