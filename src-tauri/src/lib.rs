@@ -1,4 +1,5 @@
 mod f1_library;
+mod f1db_release;
 
 use std::path::PathBuf;
 use std::sync::Mutex;
@@ -91,10 +92,7 @@ fn initialize_schema(connection: &mut Connection) -> rusqlite::Result<()> {
 
         transaction.execute(
             "
-            INSERT INTO schema_migrations (
-                version,
-                name
-            )
+            INSERT INTO schema_migrations (version, name)
             VALUES (?1, ?2)
             ",
             params![CURRENT_SCHEMA_VERSION, "initial_local_workspace"],
@@ -124,7 +122,6 @@ fn initialize_schema(connection: &mut Connection) -> rusqlite::Result<()> {
             metadata_value
         )
         VALUES ('app_version', ?1)
-
         ON CONFLICT(metadata_key)
         DO UPDATE SET
             metadata_value = excluded.metadata_value,
@@ -194,19 +191,19 @@ pub fn run() {
                 path: database_path,
             });
 
-            // Independent F1 data library.
-            // Its failure does not prevent the application from launching.
+            // Separate F1 library database.
+            // Its initialization failure must not prevent Apexory from launching.
             let f1_library_path = app_data_directory.join("f1-library.sqlite3");
 
-            let f1_library = F1LibraryState::open(f1_library_path);
-
-            app.manage(f1_library);
+            app.manage(F1LibraryState::open(f1_library_path));
 
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
             get_runtime_status,
-            f1_library::get_f1_library_status
+            f1_library::get_f1_library_status,
+            f1_library::import_f1db,
+            f1db_release::get_latest_f1db_release
         ])
         .run(tauri::generate_context!())
         .expect("Failed to start Apexory desktop application");

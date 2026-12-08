@@ -37,6 +37,7 @@ import {
 } from "lucide-react";
 
 import { useRuntimeStatus } from "./hooks/use-runtime-status";
+import F1DbReleaseDiscovery from "./components/F1DbReleaseDiscovery";
 import type { RuntimeStatusState } from "./types/runtime";
 
 // ============================================================
@@ -990,6 +991,8 @@ function SettingsView({
           Refresh runtime information
         </button>
       </section>
+
+      <F1DbReleaseDiscovery />
 
       <div className="settings-note">
         <Sparkles size={17} />
