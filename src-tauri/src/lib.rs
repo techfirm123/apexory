@@ -203,7 +203,10 @@ pub fn run() {
             get_runtime_status,
             f1_library::get_f1_library_status,
             f1_library::import_f1db,
-            f1db_release::get_latest_f1db_release
+            f1db_release::get_latest_f1db_release,
+            f1_library::driver_explorer::list_f1db_drivers,
+            f1_library::driver_explorer::get_f1db_driver_filter_options,
+            f1_library::driver_explorer::get_f1db_driver,
         ])
         .run(tauri::generate_context!())
         .expect("Failed to start Apexory desktop application");

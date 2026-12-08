@@ -38,6 +38,7 @@ import {
 
 import { useRuntimeStatus } from "./hooks/use-runtime-status";
 import F1DbReleaseDiscovery from "./components/F1DbReleaseDiscovery";
+import F1HistoricalUniverse from "./components/F1HistoricalUniverse";
 import type { RuntimeStatusState } from "./types/runtime";
 
 // ============================================================
@@ -873,7 +874,12 @@ function ModuleView({
   module: (typeof modules)[number];
   onReturn: () => void;
 }) {
+    if (module.id === "historical-universe") {
+    return <F1HistoricalUniverse onReturn={onReturn} />;
+  }
+
   const Icon = module.icon;
+
 
   return (
     <div className="page-content module-view">
