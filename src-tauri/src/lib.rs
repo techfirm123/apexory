@@ -1,7 +1,10 @@
+mod f1_library;
+
 use std::path::PathBuf;
 use std::sync::Mutex;
 use std::time::Duration;
 
+use f1_library::F1LibraryState;
 use rusqlite::{Connection, params};
 use serde::Serialize;
 use tauri::{Manager, State};
@@ -178,6 +181,7 @@ pub fn run() {
 
             std::fs::create_dir_all(&app_data_directory)?;
 
+            // Existing application database.
             let database_path = app_data_directory.join("apexory.sqlite3");
 
             let mut connection = Connection::open(&database_path)?;
@@ -190,9 +194,20 @@ pub fn run() {
                 path: database_path,
             });
 
+            // Independent F1 data library.
+            // Its failure does not prevent the application from launching.
+            let f1_library_path = app_data_directory.join("f1-library.sqlite3");
+
+            let f1_library = F1LibraryState::open(f1_library_path);
+
+            app.manage(f1_library);
+
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![get_runtime_status])
+        .invoke_handler(tauri::generate_handler![
+            get_runtime_status,
+            f1_library::get_f1_library_status
+        ])
         .run(tauri::generate_context!())
         .expect("Failed to start Apexory desktop application");
 }
