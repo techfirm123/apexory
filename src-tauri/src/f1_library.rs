@@ -1,6 +1,9 @@
 #[path = "f1_driver_explorer.rs"]
 pub mod driver_explorer;
 
+#[path = "f1_constructor_explorer.rs"]
+pub mod constructor_explorer;
+
 use std::fs::{self, File};
 use std::io::{self, Cursor, Read, Write};
 use std::path::{Path, PathBuf};

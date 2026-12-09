@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+
+import { useEffect, useRef, useState } from "react";
 
 import type { FormEvent } from "react";
 
@@ -21,8 +22,11 @@ import {
   Timer,
   Trophy,
   UserRound,
+  Users,
   X
 } from "lucide-react";
+
+import F1ConstructorExplorer from "./F1ConstructorExplorer";
 
 import {
   getF1DbDriver,
@@ -39,6 +43,7 @@ import type {
 } from "../types/f1-drivers";
 
 import "../f1-driver-explorer.css";
+import "../f1-constructor-explorer.css";
 
 const PAGE_SIZE = 25;
 const SEARCH_DEBOUNCE_MS = 200;
@@ -130,10 +135,12 @@ function formatTeamNames(teamNames: string | null): string {
 
 function DriverProfileDialog({
   driverId,
-  onClose
+  onClose,
+  onOpenConstructor
 }: {
   driverId: string;
   onClose: () => void;
+  onOpenConstructor: (constructorId: string) => void;
 }) {
   const [profile, setProfile] = useState<DriverProfile | null>(null);
   const [loading, setLoading] = useState(true);
@@ -253,7 +260,7 @@ function DriverProfileDialog({
           <div className="driver-dialog-state" role="status">
             <LoaderCircle size={24} className="driver-spinning" />
             <strong>Loading career profile</strong>
-            <span>Reading the driver&apos;s historical record...</span>
+            <span>Reading the driver's historical record...</span>
           </div>
         )}
 
@@ -267,7 +274,7 @@ function DriverProfileDialog({
 
         {profile && !loading && (
           <div className="driver-profile-content">
-            {/* Identity hero */}
+            {/* Identity */}
 
             <section className="driver-profile-hero">
               <div className="driver-profile-monogram">
@@ -401,7 +408,7 @@ function DriverProfileDialog({
               </div>
             </section>
 
-            {/* Constructor history */}
+            {/* Constructor affiliations */}
 
             <section className="driver-season-section">
               <div className="driver-season-heading">
@@ -443,13 +450,19 @@ function DriverProfileDialog({
                           </td>
 
                           <td>
-                            <strong>
+                            <button
+                              type="button"
+                              className="driver-constructor-link"
+                              onClick={() => {
+                                onOpenConstructor(affiliation.constructorId);
+                              }}
+                            >
                               {affiliation.constructorFullName}
-                            </strong>
+                              <ChevronRight size={13} />
+                            </button>
                           </td>
 
                           <td>{affiliation.role}</td>
-
                           <td>{affiliation.rounds ?? "—"}</td>
                         </tr>
                       ))}
@@ -535,7 +548,7 @@ function DriverProfileDialog({
               <span>
                 Historical statistics and constructor affiliations from F1DB.
                 Team entries represent recorded season affiliations, not a
-                claim about a driver&apos;s current team.
+                claim about a driver's current team.
               </span>
             </div>
           </div>
@@ -564,19 +577,21 @@ export default function F1HistoricalUniverse({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // searchDraft changes immediately on every keystroke.
-  // search is updated after the debounce interval.
   const [searchDraft, setSearchDraft] = useState("");
   const [search, setSearch] = useState("");
-
   const [nationalityId, setNationalityId] = useState("");
   const [sortBy, setSortBy] = useState<DriverSortBy>("wins");
   const [page, setPage] = useState(1);
   const [reloadVersion, setReloadVersion] = useState(0);
 
-  const [selectedDriverId, setSelectedDriverId] = useState<string | null>(
-    null
-  );
+  const [selectedDriverId, setSelectedDriverId] =
+    useState<string | null>(null);
+
+  const [showConstructors, setShowConstructors] = useState(false);
+  const [initialConstructorId, setInitialConstructorId] =
+    useState<string | null>(null);
+
+  const requestSequence = useRef(0);
 
   // Load nationality options and archive totals once.
   useEffect(() => {
@@ -607,26 +622,28 @@ export default function F1HistoricalUniverse({
     };
   }, []);
 
-  // Debounce live search. This only updates the effective query;
-  // the actual search remains in Rust/SQLite.
+  // Debounced live search.
   useEffect(() => {
     const timeoutId = window.setTimeout(() => {
       const nextSearch = searchDraft.trim();
 
-      setSearch((current) => (
-        current === nextSearch ? current : nextSearch
-      ));
+      if (nextSearch !== search) {
+        setPage(1);
+        setLoading(true);
+        setSearch(nextSearch);
+      }
     }, SEARCH_DEBOUNCE_MS);
 
     return () => {
       window.clearTimeout(timeoutId);
     };
-  }, [searchDraft]);
+  }, [searchDraft, search]);
 
-  // Query the driver directory.
-  // The active flag prevents an older response replacing newer results.
+  // Search in SQLite through Rust.
+  // Request sequencing prevents old responses replacing newer searches.
   useEffect(() => {
     let active = true;
+    const sequence = ++requestSequence.current;
 
     const request: DriverListRequest = {
       search,
@@ -639,14 +656,14 @@ export default function F1HistoricalUniverse({
 
     void listF1DbDrivers(request)
       .then((result) => {
-        if (active) {
+        if (active && sequence === requestSequence.current) {
           setPageData(result);
           setError(null);
           setLoading(false);
         }
       })
       .catch((cause: unknown) => {
-        if (active) {
+        if (active && sequence === requestSequence.current) {
           setError(
             cause instanceof Error ? cause.message : String(cause)
           );
@@ -659,34 +676,41 @@ export default function F1HistoricalUniverse({
     };
   }, [search, nationalityId, sortBy, page, reloadVersion]);
 
-  // Enter still applies the current value immediately.
+  const changeSearch = (value: string) => {
+    const nextSearch = value.trim();
+
+    setSearchDraft(value);
+
+    if (nextSearch !== search || page !== 1) {
+      requestSequence.current += 1;
+      setPage(1);
+      setLoading(true);
+      setError(null);
+    }
+  };
+
   const applySearch = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    const nextSearch = searchDraft.trim();
-
-    setLoading(true);
+    requestSequence.current += 1;
+    setSearch(searchDraft.trim());
     setPage(1);
-    setSearch(nextSearch);
+    setLoading(true);
+    setError(null);
   };
 
-const changeSearch = (value: string) => {
-  setSearchDraft(value);
-  setPage(1);
-  setError(null);
-  setLoading(value.trim() !== search || page !== 1);
-};
-
-const clearSearch = () => {
-  setSearchDraft("");
-  setSearch("");
-  setPage(1);
-  setLoading(true);
-  setError(null);
-  setReloadVersion((current) => current + 1);
-};
+  const clearSearch = () => {
+    requestSequence.current += 1;
+    setSearchDraft("");
+    setSearch("");
+    setPage(1);
+    setLoading(true);
+    setError(null);
+    setReloadVersion((current) => current + 1);
+  };
 
   const clearFilters = () => {
+    requestSequence.current += 1;
     setSearchDraft("");
     setSearch("");
     setNationalityId("");
@@ -694,15 +718,18 @@ const clearSearch = () => {
     setPage(1);
     setLoading(true);
     setError(null);
+    setReloadVersion((current) => current + 1);
   };
 
   const changeNationality = (value: string) => {
+    requestSequence.current += 1;
     setLoading(true);
     setNationalityId(value);
     setPage(1);
   };
 
   const changeSort = (value: DriverSortBy) => {
+    requestSequence.current += 1;
     setLoading(true);
     setSortBy(value);
     setPage(1);
@@ -717,11 +744,13 @@ const clearSearch = () => {
       return;
     }
 
+    requestSequence.current += 1;
     setLoading(true);
     setPage(nextPage);
   };
 
   const retry = () => {
+    requestSequence.current += 1;
     setLoading(true);
     setError(null);
     setReloadVersion((current) => current + 1);
@@ -735,6 +764,28 @@ const clearSearch = () => {
     setSelectedDriverId(null);
   };
 
+  const openConstructor = (constructorId: string) => {
+    setSelectedDriverId(null);
+    setInitialConstructorId(constructorId);
+    setShowConstructors(true);
+  };
+
+  const openConstructorDirectory = () => {
+    setInitialConstructorId(null);
+    setShowConstructors(true);
+  };
+
+  const returnToDrivers = () => {
+    setShowConstructors(false);
+    setInitialConstructorId(null);
+  };
+
+  const openDriverFromConstructor = (driverId: string) => {
+    setShowConstructors(false);
+    setInitialConstructorId(null);
+    setSelectedDriverId(driverId);
+  };
+
   const firstResult = pageData && pageData.totalCount > 0
     ? (pageData.page - 1) * pageData.pageSize + 1
     : 0;
@@ -745,6 +796,17 @@ const clearSearch = () => {
         pageData.totalCount
       )
     : 0;
+
+  // Keep the driver directory state mounted while viewing constructors.
+  if (showConstructors) {
+    return (
+      <F1ConstructorExplorer
+        initialConstructorId={initialConstructorId}
+        onReturn={returnToDrivers}
+        onOpenDriver={openDriverFromConstructor}
+      />
+    );
+  }
 
   return (
     <div className="page-content driver-explorer-page">
@@ -778,15 +840,27 @@ const clearSearch = () => {
           </p>
         </div>
 
-        <div className="driver-source-badge">
-          <span className="driver-source-indicator" />
-          <div>
-            <strong>F1DB DATASET</strong>
-            <span>
-              {pageData?.sourceVersion ??
-                filterOptions?.sourceVersion ??
-                "LOCAL SNAPSHOT"}
-            </span>
+        <div className="driver-heading-actions">
+          <button
+            type="button"
+            className="constructor-explorer-entry"
+            onClick={openConstructorDirectory}
+          >
+            <Users size={15} />
+            Explore constructors
+            <ChevronRight size={14} />
+          </button>
+
+          <div className="driver-source-badge">
+            <span className="driver-source-indicator" />
+            <div>
+              <strong>F1DB DATASET</strong>
+              <span>
+                {pageData?.sourceVersion ??
+                  filterOptions?.sourceVersion ??
+                  "LOCAL SNAPSHOT"}
+              </span>
+            </div>
           </div>
         </div>
       </div>
@@ -842,7 +916,7 @@ const clearSearch = () => {
         </div>
       )}
 
-      {/* Directory */}
+      {/* Driver directory */}
 
       <section className="driver-directory-panel">
         <div className="driver-directory-heading">
@@ -947,6 +1021,8 @@ const clearSearch = () => {
           </label>
         </div>
 
+        {/* Active filters */}
+
         {(search || nationalityId) && (
           <div className="driver-active-filters">
             <span>ACTIVE FILTERS</span>
@@ -955,6 +1031,7 @@ const clearSearch = () => {
               <button
                 type="button"
                 onClick={() => {
+                  requestSequence.current += 1;
                   setLoading(true);
                   setSearch("");
                   setSearchDraft("");
@@ -1168,6 +1245,7 @@ const clearSearch = () => {
           key={selectedDriverId}
           driverId={selectedDriverId}
           onClose={closeDriver}
+          onOpenConstructor={openConstructor}
         />
       )}
     </div>
