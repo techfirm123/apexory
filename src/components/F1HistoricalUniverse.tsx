@@ -28,12 +28,15 @@ import {
 
 import F1ConstructorExplorer from "./F1ConstructorExplorer";
 import F1ChampionshipExplorer from "./F1ChampionshipExplorer";
+import F1RaceExplorer from "./F1RaceExplorer";
 
 import {
   getF1DbDriver,
   getF1DbDriverFilterOptions,
   listF1DbDrivers
 } from "../lib/f1-drivers";
+
+import type { RaceExplorerContext } from "../types/f1-races";
 
 import type {
   DriverFilterOptions,
@@ -589,10 +592,29 @@ export default function F1HistoricalUniverse({
     useState<string | null>(null);
 
   const [showChampionships, setShowChampionships] = useState(false);
+  const [showRaces, setShowRaces] = useState(false);
+
+  const [raceContext, setRaceContext] = useState<RaceExplorerContext>({
+    selectedYear: null,
+    selectedRaceId: null,
+    activeView: "race"
+  });
+
+  const [
+    returnToRacesAfterConstructor,
+    setReturnToRacesAfterConstructor
+  ] = useState(false);
+
+  const [
+    returnToRacesAfterDriver,
+    setReturnToRacesAfterDriver
+  ] = useState(false);
+
   const [
     returnToChampionshipsAfterConstructor,
     setReturnToChampionshipsAfterConstructor
   ] = useState(false);
+
   const [
     returnToChampionshipsAfterDriver,
     setReturnToChampionshipsAfterDriver
@@ -774,6 +796,12 @@ export default function F1HistoricalUniverse({
     if (returnToChampionshipsAfterDriver) {
       setReturnToChampionshipsAfterDriver(false);
       setShowChampionships(true);
+      return;
+    }
+
+    if (returnToRacesAfterDriver) {
+      setReturnToRacesAfterDriver(false);
+      setShowRaces(true);
     }
   };
 
@@ -781,8 +809,18 @@ export default function F1HistoricalUniverse({
     const shouldReturnToChampionships =
       returnToChampionshipsAfterDriver;
 
+    const shouldReturnToRaces =
+      returnToRacesAfterDriver || showRaces;
+
     setReturnToChampionshipsAfterDriver(false);
-    setReturnToChampionshipsAfterConstructor(shouldReturnToChampionships);
+    setReturnToRacesAfterDriver(false);
+
+    setReturnToChampionshipsAfterConstructor(
+      shouldReturnToChampionships
+    );
+
+    setReturnToRacesAfterConstructor(shouldReturnToRaces);
+
     setSelectedDriverId(null);
     setInitialConstructorId(constructorId);
     setShowConstructors(true);
@@ -790,6 +828,7 @@ export default function F1HistoricalUniverse({
 
   const openConstructorDirectory = () => {
     setReturnToChampionshipsAfterConstructor(false);
+    setReturnToRacesAfterConstructor(false);
     setInitialConstructorId(null);
     setShowConstructors(true);
   };
@@ -797,6 +836,12 @@ export default function F1HistoricalUniverse({
   const returnToDrivers = () => {
     setShowConstructors(false);
     setInitialConstructorId(null);
+
+    if (returnToRacesAfterConstructor) {
+      setReturnToRacesAfterConstructor(false);
+      setShowRaces(true);
+      return;
+    }
 
     if (returnToChampionshipsAfterConstructor) {
       setReturnToChampionshipsAfterConstructor(false);
@@ -808,7 +853,12 @@ export default function F1HistoricalUniverse({
     setReturnToChampionshipsAfterDriver(
       returnToChampionshipsAfterConstructor
     );
+
+    setReturnToRacesAfterDriver(returnToRacesAfterConstructor);
+
     setReturnToChampionshipsAfterConstructor(false);
+    setReturnToRacesAfterConstructor(false);
+
     setShowConstructors(false);
     setInitialConstructorId(null);
     setSelectedDriverId(driverId);
@@ -817,18 +867,48 @@ export default function F1HistoricalUniverse({
   const openChampionshipArchive = () => {
     setReturnToChampionshipsAfterConstructor(false);
     setReturnToChampionshipsAfterDriver(false);
+    setReturnToRacesAfterConstructor(false);
+    setReturnToRacesAfterDriver(false);
+
     setShowConstructors(false);
+    setShowRaces(false);
     setShowChampionships(true);
+  };
+
+  const openRaceArchive = () => {
+    setReturnToChampionshipsAfterConstructor(false);
+    setReturnToChampionshipsAfterDriver(false);
+    setReturnToRacesAfterConstructor(false);
+    setReturnToRacesAfterDriver(false);
+
+    setShowConstructors(false);
+    setShowChampionships(false);
+    setShowRaces(true);
+  };
+
+  const openDriverFromRace = (driverId: string) => {
+    setReturnToChampionshipsAfterDriver(false);
+    setReturnToRacesAfterDriver(true);
+    setSelectedDriverId(driverId);
+  };
+
+  const openConstructorFromRace = (constructorId: string) => {
+    setReturnToChampionshipsAfterConstructor(false);
+    setReturnToRacesAfterConstructor(true);
+    setInitialConstructorId(constructorId);
+    setShowConstructors(true);
   };
 
   const openDriverFromChampionship = (driverId: string) => {
     setReturnToChampionshipsAfterDriver(true);
+    setReturnToRacesAfterDriver(false);
     setSelectedDriverId(driverId);
     setShowChampionships(false);
   };
 
   const openConstructorFromChampionship = (constructorId: string) => {
     setReturnToChampionshipsAfterConstructor(true);
+    setReturnToRacesAfterConstructor(false);
     setInitialConstructorId(constructorId);
     setShowChampionships(false);
     setShowConstructors(true);
@@ -845,7 +925,7 @@ export default function F1HistoricalUniverse({
       )
     : 0;
 
-  // Keep the driver directory state mounted while viewing constructors.
+  // Keep navigation context when moving between archive experiences.
   if (showConstructors) {
     return (
       <F1ConstructorExplorer
@@ -863,6 +943,31 @@ export default function F1HistoricalUniverse({
         onOpenDriver={openDriverFromChampionship}
         onOpenConstructor={openConstructorFromChampionship}
       />
+    );
+  }
+
+  if (showRaces) {
+    return (
+      <>
+        <F1RaceExplorer
+          initialYear={raceContext.selectedYear}
+          initialRaceId={raceContext.selectedRaceId}
+          initialView={raceContext.activeView}
+          onContextChange={setRaceContext}
+          onReturn={() => setShowRaces(false)}
+          onOpenDriver={openDriverFromRace}
+          onOpenConstructor={openConstructorFromRace}
+        />
+
+        {selectedDriverId && (
+          <DriverProfileDialog
+            key={selectedDriverId}
+            driverId={selectedDriverId}
+            onClose={closeDriver}
+            onOpenConstructor={openConstructor}
+          />
+        )}
+      </>
     );
   }
 
@@ -916,6 +1021,16 @@ export default function F1HistoricalUniverse({
           >
             <Trophy size={15} />
             Championship archive
+            <ChevronRight size={14} />
+          </button>
+
+          <button
+            type="button"
+            className="constructor-explorer-entry"
+            onClick={openRaceArchive}
+          >
+            <Flag size={15} />
+            Race archive
             <ChevronRight size={14} />
           </button>
 

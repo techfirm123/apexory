@@ -1,5 +1,6 @@
 mod f1_championship_explorer;
 mod f1_library;
+mod f1_race_explorer;
 mod f1db_release;
 
 use std::path::PathBuf;
@@ -208,6 +209,10 @@ pub fn run() {
             // Championship Explorer commands.
             f1_championship_explorer::get_f1_championship_seasons,
             f1_championship_explorer::get_f1_championship_season,
+            // Race Explorer commands.
+            f1_race_explorer::get_f1_race_seasons,
+            f1_race_explorer::get_f1_race_season,
+            f1_race_explorer::get_f1_race_detail,
             // Driver Explorer commands.
             f1_library::driver_explorer::list_f1db_drivers,
             f1_library::driver_explorer::get_f1db_driver_filter_options,
