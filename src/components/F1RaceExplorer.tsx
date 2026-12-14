@@ -1,4 +1,3 @@
-
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { RaceSeasonIndex } from "../types/f1-races";
 
@@ -18,6 +17,8 @@ import {
   Trophy,
   Zap
 } from "lucide-react";
+
+import F1RaceIntelligencePanel from "./F1RaceIntelligencePanel";
 
 import {
   getF1RaceDetail,
@@ -397,7 +398,10 @@ function RaceClassificationTable({
       </div>
 
       <div className="race-table-legend">
-        <span><span className="race-legend-dot" /> Official F1DB classification</span>
+        <span>
+          <span className="race-legend-dot" />
+          Official F1DB classification
+        </span>
         <span>Grid · Laps · Time / gap · Points · Pit stops</span>
       </div>
     </div>
@@ -469,6 +473,7 @@ function QualifyingClassificationTable({
                   abbreviation={entry.abbreviation}
                   onClick={() => onOpenDriver(entry.driverId)}
                 />
+
                 <small className="race-result-session-label">
                   {getSessionLabel(entry.sessionType)}
                 </small>
@@ -748,7 +753,9 @@ function RaceWeekendHero({
           {race.winnerName ? (
             <>
               <strong>{race.winnerName}</strong>
-              <span>{race.winnerConstructorName ?? "Constructor not recorded"}</span>
+              <span>
+                {race.winnerConstructorName ?? "Constructor not recorded"}
+              </span>
             </>
           ) : (
             <>
@@ -1489,6 +1496,14 @@ export default function F1RaceExplorer({
                   />
                 )}
               </section>
+
+              <F1RaceIntelligencePanel
+                key={raceDetail.race.id}
+                raceId={raceDetail.race.id}
+                raceLaps={raceDetail.race.laps}
+                onOpenDriver={onOpenDriver}
+                onOpenConstructor={onOpenConstructor}
+              />
 
               <div className="race-explorer-footnote">
                 <ShieldCheck size={14} />

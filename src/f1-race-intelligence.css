@@ -1,0 +1,1073 @@
+/* ============================================================
+   RACE WEEKEND INTELLIGENCE
+============================================================ */
+
+.race-intel-panel {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 17px;
+  overflow: hidden;
+  padding: 21px;
+  border: 1px solid rgba(196, 209, 181, 0.13);
+  border-radius: 14px;
+  background:
+    radial-gradient(
+      ellipse at 90% 0%,
+      rgba(200, 239, 105, 0.055),
+      transparent 38%
+    ),
+    rgba(19, 25, 19, 0.92);
+  color: #edf0e8;
+}
+
+.race-intel-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.race-intel-heading > div {
+  min-width: 0;
+}
+
+.race-intel-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #a4b194;
+  font-size: 8px;
+  font-weight: 850;
+  letter-spacing: 0.14em;
+}
+
+.race-intel-eyebrow > span {
+  width: 17px;
+  height: 1px;
+  background: #c8ef69;
+}
+
+.race-intel-heading h2 {
+  margin: 9px 0 0;
+  color: #edf2e5;
+  font-size: 21px;
+  font-weight: 760;
+  letter-spacing: -0.035em;
+}
+
+.race-intel-heading p {
+  max-width: 590px;
+  margin: 7px 0 0;
+  color: #929e89;
+  font-size: 10px;
+  line-height: 1.7;
+}
+
+.race-intel-source {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 9px;
+  border: 1px solid rgba(200, 239, 105, 0.14);
+  border-radius: 7px;
+  color: #9eae90;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.race-intel-source > span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #c8ef69;
+  box-shadow: 0 0 8px rgba(200, 239, 105, 0.4);
+}
+
+/* ------------------------------------------------------------
+   OVERVIEW METRICS
+------------------------------------------------------------ */
+
+.race-intel-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.race-intel-metric {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 4px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid rgba(196, 209, 181, 0.09);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.018);
+}
+
+.race-intel-metric-icon {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  grid-row: span 2;
+  place-items: center;
+  border: 1px solid rgba(200, 239, 105, 0.15);
+  border-radius: 8px;
+  background: rgba(200, 239, 105, 0.045);
+  color: #c8ef69;
+}
+
+.race-intel-metric > div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.race-intel-metric strong {
+  color: #eef4e5;
+  font-size: 20px;
+  font-weight: 790;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.race-intel-metric small {
+  color: #8c9a82;
+  font-size: 7px;
+  font-weight: 850;
+  letter-spacing: 0.08em;
+}
+
+.race-intel-metric-detail {
+  grid-column: 2;
+  overflow: hidden;
+  color: #798875;
+  font-size: 8px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------
+   NAVIGATION TABS
+------------------------------------------------------------ */
+
+.race-intel-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-bottom: 13px;
+  border-bottom: 1px solid rgba(195, 207, 183, 0.1);
+}
+
+.race-intel-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: #98a58e;
+  font-size: 10px;
+  font-weight: 720;
+  cursor: pointer;
+  transition:
+    color 150ms ease,
+    background 150ms ease,
+    border-color 150ms ease;
+}
+
+.race-intel-tab:hover {
+  background: rgba(255, 255, 255, 0.035);
+  color: #e5edda;
+}
+
+.race-intel-tab-active {
+  border-color: rgba(200, 239, 105, 0.2);
+  background: rgba(200, 239, 105, 0.085);
+  color: #d6f08e;
+}
+
+.race-intel-tab > span {
+  display: inline-grid;
+  min-width: 20px;
+  height: 18px;
+  place-items: center;
+  padding: 0 4px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.055);
+  color: #aab69e;
+  font-size: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.race-intel-tab-active > span {
+  background: rgba(200, 239, 105, 0.13);
+  color: #d9f392;
+}
+
+.race-intel-content {
+  min-width: 0;
+}
+
+/* ------------------------------------------------------------
+   ANALYSIS SECTION HEADINGS
+------------------------------------------------------------ */
+
+.race-intel-analysis-intro {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.race-intel-analysis-intro > div {
+  min-width: 0;
+}
+
+.race-intel-analysis-intro strong {
+  color: #e6edde;
+  font-size: 12px;
+  font-weight: 760;
+}
+
+.race-intel-analysis-intro p {
+  margin: 5px 0 0;
+  color: #86937e;
+  font-size: 9px;
+  line-height: 1.6;
+}
+
+.race-intel-analysis-intro > span {
+  flex: 0 0 auto;
+  padding: 6px 8px;
+  border: 1px solid rgba(196, 209, 181, 0.12);
+  border-radius: 6px;
+  color: #9aa890;
+  font-size: 7px;
+  font-weight: 850;
+  letter-spacing: 0.08em;
+}
+
+.race-intel-subheading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 20px 0 10px;
+}
+
+.race-intel-subheading > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.race-intel-subheading strong {
+  color: #dce5d3;
+  font-size: 10px;
+  font-weight: 750;
+}
+
+.race-intel-subheading span {
+  color: #7f8d76;
+  font-size: 8px;
+}
+
+/* ------------------------------------------------------------
+   PIT-STOP TIMELINE
+------------------------------------------------------------ */
+
+.race-intel-lanes {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 7px 12px;
+  border: 1px solid rgba(196, 209, 181, 0.09);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.014);
+}
+
+.race-intel-lane {
+  display: grid;
+  grid-template-columns: minmax(145px, 0.9fr) minmax(160px, 2fr) 38px;
+  align-items: center;
+  gap: 13px;
+  min-height: 48px;
+  border-bottom: 1px solid rgba(195, 207, 183, 0.065);
+}
+
+.race-intel-lane:last-child {
+  border-bottom: 0;
+}
+
+.race-intel-lane-driver {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.race-intel-driver-number {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  flex: 0 0 26px;
+  place-items: center;
+  border: 1px solid rgba(196, 209, 181, 0.13);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.03);
+  color: #bdc9b2;
+  font-size: 8px;
+  font-weight: 850;
+}
+
+.race-intel-lane-driver > div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.race-intel-driver-link,
+.race-intel-constructor-link {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.race-intel-driver-link {
+  color: #e2ead9;
+  font-size: 9px;
+  font-weight: 740;
+}
+
+.race-intel-constructor-link {
+  color: #84927d;
+  font-size: 8px;
+  font-weight: 620;
+}
+
+.race-intel-driver-link:hover,
+.race-intel-constructor-link:hover,
+.race-intel-table-driver:hover,
+.race-intel-table-constructor:hover {
+  color: #c8ef69;
+}
+
+.race-intel-lane-track {
+  position: relative;
+  height: 25px;
+  min-width: 0;
+}
+
+.race-intel-lane-baseline {
+  position: absolute;
+  top: 12px;
+  right: 0;
+  left: 0;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    rgba(200, 239, 105, 0.12),
+    rgba(200, 239, 105, 0.32),
+    rgba(200, 239, 105, 0.12)
+  );
+}
+
+.race-intel-stop-marker {
+  position: absolute;
+  top: 3px;
+  z-index: 1;
+  display: grid;
+  width: 19px;
+  height: 19px;
+  place-items: center;
+  border: 2px solid #1a2318;
+  border-radius: 50%;
+  background: #c8ef69;
+  color: #20291b;
+  font-size: 7px;
+  font-weight: 900;
+  transform: translateX(-50%);
+  box-shadow: 0 0 0 1px rgba(200, 239, 105, 0.23);
+}
+
+.race-intel-lane-total {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  color: #e0e9d5;
+  font-size: 11px;
+  font-weight: 780;
+  font-variant-numeric: tabular-nums;
+}
+
+.race-intel-lane-total small {
+  color: #788672;
+  font-size: 6px;
+  font-weight: 850;
+}
+
+.race-intel-timeline-scale {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 3px 0;
+  color: #778571;
+  font-size: 7px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+
+/* ------------------------------------------------------------
+   SHARED DATA TABLE
+------------------------------------------------------------ */
+
+.race-intel-table-scroll {
+  overflow-x: auto;
+  border: 1px solid rgba(196, 209, 181, 0.09);
+  border-radius: 8px;
+  scrollbar-color: #485544 #182018;
+}
+
+.race-intel-table {
+  width: 100%;
+  min-width: 620px;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.race-intel-table th {
+  height: 34px;
+  padding: 0 12px;
+  border-bottom: 1px solid rgba(195, 207, 183, 0.1);
+  background: rgba(255, 255, 255, 0.018);
+  color: #7f8c77;
+  font-size: 7px;
+  font-weight: 850;
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+}
+
+.race-intel-table td {
+  height: 43px;
+  padding: 7px 12px;
+  border-bottom: 1px solid rgba(195, 207, 183, 0.065);
+  color: #b3c0aa;
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.race-intel-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.race-intel-table tbody tr:hover {
+  background: rgba(200, 239, 105, 0.025);
+}
+
+.race-intel-table-driver {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 230px;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #dfe8d6;
+  font-size: 9px;
+  font-weight: 690;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.race-intel-table-driver > span {
+  display: grid;
+  width: 23px;
+  height: 23px;
+  flex: 0 0 23px;
+  place-items: center;
+  border: 1px solid rgba(196, 209, 181, 0.12);
+  border-radius: 5px;
+  color: #aebca3;
+  font-size: 7px;
+  font-weight: 850;
+}
+
+.race-intel-table-constructor {
+  max-width: 180px;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #9eac94;
+  font-size: 8px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.race-intel-table-time {
+  color: #d8e8bd !important;
+  font-weight: 780;
+}
+
+/* ------------------------------------------------------------
+   FASTEST-LAP COMPARISON
+------------------------------------------------------------ */
+
+.race-intel-fastest-leader {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 13px;
+  border: 1px solid rgba(200, 239, 105, 0.17);
+  border-radius: 9px;
+  background: linear-gradient(
+    100deg,
+    rgba(200, 239, 105, 0.09),
+    rgba(200, 239, 105, 0.025)
+  );
+}
+
+.race-intel-fastest-leader-icon {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  place-items: center;
+  border: 1px solid rgba(200, 239, 105, 0.2);
+  border-radius: 8px;
+  color: #d3ef85;
+}
+
+.race-intel-fastest-leader > div {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.race-intel-fastest-leader small {
+  color: #99ad7e;
+  font-size: 7px;
+  font-weight: 850;
+  letter-spacing: 0.09em;
+}
+
+.race-intel-fastest-leader strong {
+  overflow: hidden;
+  color: #edf3e4;
+  font-size: 11px;
+  font-weight: 750;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.race-intel-fastest-leader-time {
+  color: #d9f392;
+  font-size: 15px;
+  font-weight: 820;
+  font-variant-numeric: tabular-nums;
+}
+
+.race-intel-fastest-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.race-intel-fastest-row {
+  display: grid;
+  grid-template-columns: 27px minmax(120px, 0.9fr) minmax(130px, 1.3fr) 90px;
+  align-items: center;
+  gap: 12px;
+  min-height: 55px;
+  padding: 7px 9px;
+  border-bottom: 1px solid rgba(195, 207, 183, 0.065);
+  border-radius: 6px;
+}
+
+.race-intel-fastest-row-best {
+  background: rgba(200, 239, 105, 0.035);
+}
+
+.race-intel-fastest-rank {
+  color: #a7b49c;
+  font-size: 10px;
+  font-weight: 820;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.race-intel-fastest-row-best .race-intel-fastest-rank {
+  color: #d6ef90;
+}
+
+.race-intel-fastest-driver {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.race-intel-fastest-bar-area {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.race-intel-fastest-bar-track {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.race-intel-fastest-bar {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #839c53, #c8ef69);
+  transition: width 300ms ease;
+}
+
+.race-intel-fastest-row-best .race-intel-fastest-bar {
+  background: #c8ef69;
+  box-shadow: 0 0 9px rgba(200, 239, 105, 0.2);
+}
+
+.race-intel-fastest-bar-area small {
+  color: #788672;
+  font-size: 7px;
+  font-weight: 760;
+  letter-spacing: 0.04em;
+}
+
+.race-intel-fastest-metrics {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.race-intel-fastest-metrics strong {
+  color: #dfe8d6;
+  font-size: 10px;
+  font-weight: 780;
+  font-variant-numeric: tabular-nums;
+}
+
+.race-intel-fastest-metrics span {
+  color: #7d8b75;
+  font-size: 7px;
+  font-weight: 800;
+}
+
+.race-intel-chart-note {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 12px;
+  color: #778571;
+  font-size: 8px;
+  line-height: 1.5;
+}
+
+.race-intel-chart-note > span {
+  width: 6px;
+  height: 6px;
+  flex: 0 0 6px;
+  border-radius: 50%;
+  background: #c8ef69;
+}
+
+/* ------------------------------------------------------------
+   GRID-TO-FINISH MOVEMENT
+------------------------------------------------------------ */
+
+.race-intel-movement-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+  margin-bottom: 15px;
+}
+
+.race-intel-movement-summary > div {
+  display: grid;
+  grid-template-columns: 29px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 8px;
+  row-gap: 3px;
+  padding: 10px;
+  border: 1px solid rgba(196, 209, 181, 0.09);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.016);
+}
+
+.race-intel-movement-summary-icon {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  grid-row: span 2;
+  place-items: center;
+  border: 1px solid rgba(200, 239, 105, 0.14);
+  border-radius: 7px;
+  color: #c8ef69;
+}
+
+.race-intel-movement-summary strong {
+  color: #e8efdf;
+  font-size: 16px;
+  font-weight: 780;
+  font-variant-numeric: tabular-nums;
+}
+
+.race-intel-movement-summary small {
+  color: #82907a;
+  font-size: 7px;
+  font-weight: 850;
+  letter-spacing: 0.05em;
+}
+
+.race-intel-movement-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  font-size: 8px;
+  font-weight: 820;
+  font-variant-numeric: tabular-nums;
+}
+
+.race-intel-movement-positive {
+  border-color: rgba(153, 204, 111, 0.18);
+  background: rgba(153, 204, 111, 0.08);
+  color: #c5e99b;
+}
+
+.race-intel-movement-negative {
+  border-color: rgba(211, 145, 117, 0.18);
+  background: rgba(211, 145, 117, 0.07);
+  color: #d9a18a;
+}
+
+.race-intel-movement-neutral {
+  border-color: rgba(196, 209, 181, 0.1);
+  background: rgba(255, 255, 255, 0.025);
+  color: #a1ad95;
+}
+
+.race-intel-movement-label {
+  display: block;
+  margin-top: 4px;
+  color: #7e8b76;
+  font-size: 6px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+
+.race-intel-stop-count {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.race-intel-stop-count strong {
+  color: #dbe5d1;
+  font-size: 10px;
+}
+
+.race-intel-stop-count span,
+.race-intel-stop-count small {
+  color: #7e8b75;
+  font-size: 7px;
+}
+
+.race-intel-stop-count small {
+  color: #b5c28e;
+}
+
+/* ------------------------------------------------------------
+   EMPTY / LOADING / ERROR STATES
+------------------------------------------------------------ */
+
+.race-intel-state,
+.race-intel-empty {
+  display: flex;
+  min-height: 175px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 22px;
+  text-align: center;
+}
+
+.race-intel-state > svg,
+.race-intel-empty-icon {
+  margin-bottom: 3px;
+  color: #a9c47d;
+}
+
+.race-intel-state strong,
+.race-intel-empty strong {
+  color: #e4ebdc;
+  font-size: 12px;
+  font-weight: 740;
+}
+
+.race-intel-state > span,
+.race-intel-empty p {
+  max-width: 440px;
+  margin: 0;
+  color: #899682;
+  font-size: 9px;
+  line-height: 1.7;
+}
+
+.race-intel-state-error > svg {
+  color: #d4a07e;
+}
+
+.race-intel-empty {
+  min-height: 190px;
+  border: 1px dashed rgba(196, 209, 181, 0.13);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.012);
+}
+
+.race-intel-empty-icon {
+  display: grid;
+  width: 37px;
+  height: 37px;
+  place-items: center;
+  border: 1px solid rgba(200, 239, 105, 0.14);
+  border-radius: 10px;
+  background: rgba(200, 239, 105, 0.045);
+}
+
+.race-intel-retry {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 32px;
+  margin-top: 5px;
+  padding: 0 11px;
+  border: 1px solid rgba(200, 239, 105, 0.2);
+  border-radius: 7px;
+  background: rgba(200, 239, 105, 0.07);
+  color: #c8ef69;
+  font-size: 9px;
+  font-weight: 740;
+  cursor: pointer;
+}
+
+.race-intel-retry:hover {
+  background: rgba(200, 239, 105, 0.12);
+}
+
+.race-intel-spinning {
+  animation: race-intel-spin 1s linear infinite;
+}
+
+@keyframes race-intel-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ------------------------------------------------------------
+   DATA PROVENANCE
+------------------------------------------------------------ */
+
+.race-intel-footnote {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(195, 207, 183, 0.08);
+  color: #7d8b76;
+  font-size: 8px;
+  line-height: 1.65;
+}
+
+.race-intel-footnote svg {
+  flex: 0 0 auto;
+  margin-top: 1px;
+  color: #9eb77d;
+}
+
+/* ------------------------------------------------------------
+   RESPONSIVE
+------------------------------------------------------------ */
+
+@media (max-width: 900px) {
+  .race-intel-lane {
+    grid-template-columns: minmax(125px, 0.9fr) minmax(120px, 1.5fr) 34px;
+    gap: 9px;
+  }
+
+  .race-intel-fastest-row {
+    grid-template-columns: 24px minmax(110px, 0.9fr) minmax(100px, 1fr) 82px;
+    gap: 8px;
+  }
+}
+
+@media (max-width: 680px) {
+  .race-intel-panel {
+    gap: 14px;
+    padding: 15px;
+  }
+
+  .race-intel-heading {
+    flex-direction: column;
+  }
+
+  .race-intel-source {
+    align-self: flex-start;
+  }
+
+  .race-intel-metrics {
+    grid-template-columns: 1fr;
+  }
+
+  .race-intel-metric {
+    grid-template-columns: 34px minmax(0, 1fr) auto;
+  }
+
+  .race-intel-metric-icon {
+    grid-row: span 1;
+  }
+
+  .race-intel-metric-detail {
+    grid-column: 3;
+    grid-row: 1;
+    max-width: 105px;
+    text-align: right;
+  }
+
+  .race-intel-tabs {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .race-intel-tab {
+    justify-content: flex-start;
+  }
+
+  .race-intel-analysis-intro {
+    flex-direction: column;
+  }
+
+  .race-intel-lane {
+    grid-template-columns: minmax(105px, 0.9fr) minmax(90px, 1fr) 31px;
+    gap: 7px;
+  }
+
+  .race-intel-lane-driver {
+    gap: 6px;
+  }
+
+  .race-intel-driver-number {
+    width: 23px;
+    height: 23px;
+    flex-basis: 23px;
+    font-size: 7px;
+  }
+
+  .race-intel-lane-total {
+    font-size: 10px;
+  }
+
+  .race-intel-fastest-row {
+    grid-template-columns: 22px minmax(100px, 1fr) 76px;
+    gap: 8px;
+  }
+
+  .race-intel-fastest-bar-area {
+    display: none;
+  }
+
+  .race-intel-movement-summary {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 420px) {
+  .race-intel-panel {
+    padding: 12px;
+  }
+
+  .race-intel-heading h2 {
+    font-size: 18px;
+  }
+
+  .race-intel-lanes {
+    padding: 5px 7px;
+  }
+
+  .race-intel-lane {
+    grid-template-columns: minmax(92px, 1fr) minmax(60px, 0.9fr) 25px;
+    min-height: 43px;
+  }
+
+  .race-intel-driver-link {
+    font-size: 8px;
+  }
+
+  .race-intel-constructor-link {
+    font-size: 7px;
+  }
+
+  .race-intel-lane-total {
+    font-size: 9px;
+  }
+
+  .race-intel-fastest-row {
+    grid-template-columns: 20px minmax(90px, 1fr) 70px;
+    padding-right: 3px;
+    padding-left: 3px;
+  }
+
+  .race-intel-fastest-metrics strong {
+    font-size: 9px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .race-intel-spinning {
+    animation-duration: 2.5s;
+  }
+
+  .race-intel-tab,
+  .race-intel-fastest-bar {
+    transition: none;
+  }
+}
