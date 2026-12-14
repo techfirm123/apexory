@@ -5,40 +5,18 @@ pub mod driver_explorer;
 pub mod constructor_explorer;
 
 use std::fs::{self, File};
-use std::io::{self, Cursor, Read, Write};
+use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::Duration;
 
-use reqwest::Client;
-use rusqlite::{Connection, OpenFlags, OptionalExtension, params};
+use rusqlite::{Connection, OptionalExtension, params};
 use serde::Serialize;
 use sha2::{Digest, Sha256};
 use tauri::State;
-use zip::ZipArchive;
 
 const F1_SCHEMA_VERSION: i64 = 2;
-
-const F1DB_VERSION: &str = "v2026.23.0";
-
-const F1DB_RELEASE_URL: &str = "https://github.com/f1db/f1db/releases/tag/v2026.23.0";
-
-const F1DB_ARCHIVE_URL: &str =
-    "https://github.com/f1db/f1db/releases/download/v2026.23.0/f1db-sqlite.zip";
-
-const F1DB_ARCHIVE_SHA256: &str =
-    "07ab1ff7725546e0dccb656f374ba4503ec27d66ed4d257d377866a240d993bc";
-
-const F1DB_PUBLISHED_AT: &str = "2026-12-06T21:45:59Z";
-
-const F1DB_ARCHIVE_NAME: &str = "f1db-sqlite.zip";
-const F1DB_DATABASE_NAME: &str = "f1db.db";
-
-const MAX_ARCHIVE_BYTES: usize = 32 * 1024 * 1024;
-const MAX_DATABASE_BYTES: u64 = 512 * 1024 * 1024;
-
-const REQUIRED_TABLES: [&str; 5] = ["driver", "constructor", "circuit", "season", "race"];
 
 const F1DB_ATTRIBUTION: &str =
     "Formula 1 data sourced from F1DB (https://github.com/f1db/f1db), licensed under CC BY 4.0.";
@@ -162,12 +140,12 @@ pub struct F1DbImportResult {
     already_imported: bool,
 }
 
-struct PreparedSnapshot {
-    path: PathBuf,
-    snapshot_sha256: String,
-    archive_sha256: String,
-    file_size_bytes: u64,
+struct F1DbDatasetStatus {
+    source_version: String,
     record_count: i64,
+    storage_path: Option<String>,
+    checksum_sha256: Option<String>,
+    imported_at: String,
 }
 
 impl F1LibraryState {
@@ -511,6 +489,7 @@ fn initialize_schema(connection: &mut Connection) -> rusqlite::Result<()> {
     Ok(())
 }
 
+#[cfg(test)]
 fn sha256_bytes(bytes: &[u8]) -> String {
     let digest = Sha256::digest(bytes);
 
@@ -541,190 +520,6 @@ fn sha256_file(path: &Path) -> Result<String, String> {
     Ok(digest.iter().map(|byte| format!("{byte:02x}")).collect())
 }
 
-fn validate_snapshot(path: &Path) -> Result<i64, String> {
-    let mut header_file =
-        File::open(path).map_err(|error| format!("Unable to open extracted database: {error}"))?;
-
-    let mut header = [0_u8; 16];
-
-    header_file
-        .read_exact(&mut header)
-        .map_err(|error| format!("Unable to read SQLite database header: {error}"))?;
-
-    if &header != b"SQLite format 3\0" {
-        return Err("The extracted file is not a valid SQLite database.".to_string());
-    }
-
-    let connection = Connection::open_with_flags(
-        path,
-        OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,
-    )
-    .map_err(|error| format!("Unable to open extracted SQLite database: {error}"))?;
-
-    let quick_check: String = connection
-        .query_row("PRAGMA quick_check", [], |row| row.get(0))
-        .map_err(|error| format!("SQLite integrity check failed: {error}"))?;
-
-    if quick_check != "ok" {
-        return Err(format!("SQLite integrity check returned: {quick_check}"));
-    }
-
-    let mut statement = connection
-        .prepare(
-            "
-            SELECT name
-            FROM sqlite_master
-            WHERE type = 'table'
-              AND name NOT LIKE 'sqlite_%'
-            ORDER BY name
-            ",
-        )
-        .map_err(|error| format!("Unable to inspect F1DB schema: {error}"))?;
-
-    let table_names = statement
-        .query_map([], |row| row.get::<_, String>(0))
-        .map_err(|error| format!("Unable to list F1DB tables: {error}"))?
-        .collect::<Result<Vec<_>, _>>()
-        .map_err(|error| format!("Unable to read F1DB table names: {error}"))?;
-
-    for required_table in REQUIRED_TABLES {
-        if !table_names.iter().any(|name| name == required_table) {
-            return Err(format!(
-                "The F1DB database is missing required table '{required_table}'."
-            ));
-        }
-    }
-
-    let mut total_records: i64 = 0;
-
-    for table_name in &table_names {
-        let escaped_name = table_name.replace('"', "\"\"");
-        let query = format!("SELECT COUNT(*) FROM \"{escaped_name}\"");
-
-        let count: i64 = connection
-            .query_row(&query, [], |row| row.get(0))
-            .map_err(|error| format!("Unable to validate F1DB table '{table_name}': {error}"))?;
-
-        total_records = total_records
-            .checked_add(count)
-            .ok_or_else(|| "F1DB record count overflowed.".to_string())?;
-    }
-
-    if total_records <= 0 {
-        return Err("The F1DB database contains no records.".to_string());
-    }
-
-    for required_table in REQUIRED_TABLES {
-        let query = format!("SELECT COUNT(*) FROM \"{}\"", required_table);
-
-        let count: i64 = connection
-            .query_row(&query, [], |row| row.get(0))
-            .map_err(|error| {
-                format!("Unable to inspect required table '{required_table}': {error}")
-            })?;
-
-        if count == 0 {
-            return Err(format!(
-                "Required F1DB table '{required_table}' contains no records."
-            ));
-        }
-    }
-
-    Ok(total_records)
-}
-
-fn create_import_run(connection: &mut Connection) -> Result<i64, String> {
-    let transaction = connection
-        .transaction()
-        .map_err(|error| format!("Unable to begin F1DB import record: {error}"))?;
-
-    let source: (String, String, Option<String>, Option<String>, String) = transaction
-        .query_row(
-            "
-            SELECT
-                display_name,
-                homepage_url,
-                license_identifier,
-                license_name,
-                attribution_text
-            FROM f1_data_sources
-            WHERE source_id = 'f1db'
-            ",
-            [],
-            |row| {
-                Ok((
-                    row.get(0)?,
-                    row.get(1)?,
-                    row.get(2)?,
-                    row.get(3)?,
-                    row.get(4)?,
-                ))
-            },
-        )
-        .map_err(|error| format!("F1DB is not registered in the source registry: {error}"))?;
-
-    if source.2.as_deref() != Some(F1DB_LICENSE_IDENTIFIER) {
-        return Err(
-            "The registered F1DB licence does not match the reviewed CC BY 4.0 licence."
-                .to_string(),
-        );
-    }
-
-    let changed = transaction
-        .execute(
-            "
-            INSERT INTO f1_import_runs (
-                source_id,
-                dataset_key,
-                source_version,
-                operation,
-                status,
-                source_published_at,
-                source_name_snapshot,
-                source_url_snapshot,
-                license_identifier_snapshot,
-                license_name_snapshot,
-                attribution_text_snapshot
-            )
-            VALUES (
-                'f1db',
-                'historical-sqlite-database',
-                ?1,
-                'initial_import',
-                'running',
-                ?2,
-                ?3,
-                ?4,
-                ?5,
-                ?6,
-                ?7
-            )
-            ",
-            params![
-                F1DB_VERSION,
-                F1DB_PUBLISHED_AT,
-                source.0,
-                F1DB_RELEASE_URL,
-                source.2,
-                source.3,
-                source.4,
-            ],
-        )
-        .map_err(|error| format!("Unable to create F1DB import run: {error}"))?;
-
-    if changed != 1 {
-        return Err("Unable to create the F1DB import run.".to_string());
-    }
-
-    let import_run_id = transaction.last_insert_rowid();
-
-    transaction
-        .commit()
-        .map_err(|error| format!("Unable to commit F1DB import run: {error}"))?;
-
-    Ok(import_run_id)
-}
-
 fn mark_import_failed(connection: &mut Connection, import_run_id: i64, error_message: &str) {
     let summary: String = error_message.chars().take(1000).collect();
 
@@ -740,431 +535,6 @@ fn mark_import_failed(connection: &mut Connection, import_run_id: i64, error_mes
         ",
         params![summary, import_run_id],
     );
-}
-
-fn register_import_success(
-    connection: &mut Connection,
-    import_run_id: i64,
-    snapshot: &PreparedSnapshot,
-) -> Result<F1DbImportResult, String> {
-    let transaction = connection
-        .transaction()
-        .map_err(|error| format!("Unable to begin F1DB registration: {error}"))?;
-
-    let source: (String, String, Option<String>, Option<String>, String) = transaction
-        .query_row(
-            "
-            SELECT
-                display_name,
-                homepage_url,
-                license_identifier,
-                license_name,
-                attribution_text
-            FROM f1_data_sources
-            WHERE source_id = 'f1db'
-            ",
-            [],
-            |row| {
-                Ok((
-                    row.get(0)?,
-                    row.get(1)?,
-                    row.get(2)?,
-                    row.get(3)?,
-                    row.get(4)?,
-                ))
-            },
-        )
-        .map_err(|error| format!("Unable to read F1DB source metadata: {error}"))?;
-
-    let dataset_id = format!("f1db-{F1DB_VERSION}");
-
-    transaction
-        .execute(
-            "
-            INSERT INTO f1_datasets (
-                dataset_id,
-                source_id,
-                dataset_key,
-                source_version,
-                source_published_at,
-                imported_at,
-                record_count,
-                checksum_sha256,
-                source_name_snapshot,
-                source_url_snapshot,
-                license_identifier_snapshot,
-                license_name_snapshot,
-                attribution_text_snapshot,
-                source_artifact_sha256,
-                storage_path,
-                artifact_size_bytes
-            )
-            VALUES (
-                ?1,
-                'f1db',
-                'historical-sqlite-database',
-                ?2,
-                ?3,
-                strftime('%Y-%m-%dT%H:%M:%fZ', 'now'),
-                ?4,
-                ?5,
-                ?6,
-                ?7,
-                ?8,
-                ?9,
-                ?10,
-                ?11,
-                ?12,
-                ?13
-            )
-            ON CONFLICT(source_id, dataset_key, source_version)
-            DO UPDATE SET
-                imported_at = excluded.imported_at,
-                record_count = excluded.record_count,
-                checksum_sha256 = excluded.checksum_sha256,
-                source_artifact_sha256 = excluded.source_artifact_sha256,
-                storage_path = excluded.storage_path,
-                artifact_size_bytes = excluded.artifact_size_bytes,
-                updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
-            ",
-            params![
-                dataset_id,
-                F1DB_VERSION,
-                F1DB_PUBLISHED_AT,
-                snapshot.record_count,
-                snapshot.snapshot_sha256,
-                source.0,
-                F1DB_RELEASE_URL,
-                source.2,
-                source.3,
-                source.4,
-                snapshot.archive_sha256,
-                snapshot.path.display().to_string(),
-                snapshot.file_size_bytes as i64,
-            ],
-        )
-        .map_err(|error| format!("Unable to register F1DB dataset: {error}"))?;
-
-    transaction
-        .execute(
-            "
-            UPDATE f1_data_sources
-            SET
-                terms_review_status = 'reviewed',
-                is_enabled = 1,
-                updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
-            WHERE source_id = 'f1db'
-            ",
-            [],
-        )
-        .map_err(|error| format!("Unable to update F1DB source status: {error}"))?;
-
-    transaction
-        .execute(
-            "
-            UPDATE f1_import_runs
-            SET
-                status = 'succeeded',
-                finished_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now'),
-                records_read = ?1,
-                records_inserted = ?1,
-                artifact_checksum_sha256 = ?2
-            WHERE import_run_id = ?3
-              AND status = 'running'
-            ",
-            params![
-                snapshot.record_count,
-                snapshot.archive_sha256,
-                import_run_id,
-            ],
-        )
-        .map_err(|error| format!("Unable to complete F1DB import run: {error}"))?;
-
-    transaction
-        .commit()
-        .map_err(|error| format!("Unable to commit F1DB dataset registration: {error}"))?;
-
-    Ok(F1DbImportResult {
-        dataset_id,
-        source_version: F1DB_VERSION.to_string(),
-        snapshot_path: snapshot.path.display().to_string(),
-        snapshot_sha256: snapshot.snapshot_sha256.clone(),
-        archive_sha256: snapshot.archive_sha256.clone(),
-        file_size_bytes: snapshot.file_size_bytes,
-        record_count: snapshot.record_count,
-        import_run_id: Some(import_run_id),
-        already_imported: false,
-    })
-}
-
-fn find_existing_snapshot(connection: &Connection) -> Result<Option<F1DbImportResult>, String> {
-    let existing: Option<(String, String, i64, Option<String>, Option<String>, i64)> = connection
-        .query_row(
-            "
-            SELECT
-                dataset_id,
-                storage_path,
-                record_count,
-                checksum_sha256,
-                source_artifact_sha256,
-                artifact_size_bytes
-            FROM f1_datasets
-            WHERE source_id = 'f1db'
-              AND dataset_key = 'historical-sqlite-database'
-              AND source_version = ?1
-            ",
-            params![F1DB_VERSION],
-            |row| {
-                Ok((
-                    row.get(0)?,
-                    row.get(1)?,
-                    row.get(2)?,
-                    row.get(3)?,
-                    row.get(4)?,
-                    row.get(5)?,
-                ))
-            },
-        )
-        .optional()
-        .map_err(|error| format!("Unable to inspect previous F1DB import: {error}"))?;
-
-    let Some((dataset_id, path, record_count, snapshot_sha256, archive_sha256, file_size_bytes)) =
-        existing
-    else {
-        return Ok(None);
-    };
-
-    let snapshot_path = PathBuf::from(&path);
-
-    if !snapshot_path.exists() {
-        return Ok(None);
-    }
-
-    let expected_snapshot_sha = snapshot_sha256.ok_or_else(|| {
-        "The registered F1DB snapshot has no checksum. Manual repair is required.".to_string()
-    })?;
-
-    let actual_snapshot_sha = sha256_file(&snapshot_path)?;
-
-    if actual_snapshot_sha != expected_snapshot_sha {
-        return Err(
-            "The registered F1DB snapshot checksum does not match. The file was not overwritten."
-                .to_string(),
-        );
-    }
-
-    let actual_record_count = validate_snapshot(&snapshot_path)?;
-
-    if actual_record_count != record_count {
-        return Err(
-            "The registered F1DB snapshot record count has changed. Manual repair is required."
-                .to_string(),
-        );
-    }
-
-    Ok(Some(F1DbImportResult {
-        dataset_id,
-        source_version: F1DB_VERSION.to_string(),
-        snapshot_path: path,
-        snapshot_sha256: expected_snapshot_sha,
-        archive_sha256: archive_sha256.unwrap_or_default(),
-        file_size_bytes: file_size_bytes.max(0) as u64,
-        record_count,
-        import_run_id: None,
-        already_imported: true,
-    }))
-}
-
-async fn download_and_prepare_snapshot(
-    application_data_directory: &Path,
-) -> Result<PreparedSnapshot, String> {
-    let client = Client::builder()
-        .user_agent(format!("Apexory/{}", env!("CARGO_PKG_VERSION")))
-        .connect_timeout(Duration::from_secs(20))
-        .timeout(Duration::from_secs(180))
-        .build()
-        .map_err(|error| format!("Unable to create download client: {error}"))?;
-
-    let response = client
-        .get(F1DB_ARCHIVE_URL)
-        .send()
-        .await
-        .map_err(|error| format!("Unable to download F1DB release: {error}"))?
-        .error_for_status()
-        .map_err(|error| format!("F1DB download returned an HTTP error: {error}"))?;
-
-    if let Some(content_length) = response.content_length() {
-        if content_length > MAX_ARCHIVE_BYTES as u64 {
-            return Err("The F1DB archive exceeds the configured download size limit.".to_string());
-        }
-    }
-
-    let archive_bytes = response
-        .bytes()
-        .await
-        .map_err(|error| format!("Unable to read F1DB release archive: {error}"))?;
-
-    if archive_bytes.len() > MAX_ARCHIVE_BYTES {
-        return Err("The downloaded F1DB archive exceeds the configured size limit.".to_string());
-    }
-
-    let archive_sha256 = sha256_bytes(&archive_bytes);
-
-    if archive_sha256 != F1DB_ARCHIVE_SHA256 {
-        return Err(format!(
-            "F1DB archive checksum mismatch. Expected {F1DB_ARCHIVE_SHA256}, received {archive_sha256}."
-        ));
-    }
-
-    let staging_directory = application_data_directory
-        .join("f1-sources")
-        .join(".staging");
-
-    fs::create_dir_all(&staging_directory)
-        .map_err(|error| format!("Unable to create F1DB staging directory: {error}"))?;
-
-    let timestamp = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_err(|error| format!("System clock error: {error}"))?
-        .as_nanos();
-
-    let extracted_path = staging_directory.join(format!("f1db-import-{timestamp}.db"));
-
-    let extraction_result = (|| -> Result<(), String> {
-        let cursor = Cursor::new(archive_bytes.as_ref());
-
-        let mut archive = ZipArchive::new(cursor)
-            .map_err(|error| format!("F1DB ZIP archive is invalid: {error}"))?;
-
-        let mut matching_entries = Vec::new();
-
-        for index in 0..archive.len() {
-            let entry = archive
-                .by_index(index)
-                .map_err(|error| format!("Unable to inspect ZIP entry: {error}"))?;
-
-            let entry_name = entry
-                .name()
-                .map_err(|error| format!("Unable to read ZIP entry name: {error}"))?;
-
-            let file_name = Path::new(entry_name.as_ref())
-                .file_name()
-                .and_then(|name| name.to_str());
-
-            if entry.is_file() && file_name == Some(F1DB_DATABASE_NAME) {
-                matching_entries.push((index, entry.size()));
-            }
-        }
-
-        if matching_entries.len() != 1 {
-            return Err(format!(
-                "Expected exactly one '{F1DB_DATABASE_NAME}' file in the archive; found {}.",
-                matching_entries.len()
-            ));
-        }
-
-        let (entry_index, expected_size) = matching_entries[0];
-
-        if expected_size == 0 || expected_size > MAX_DATABASE_BYTES {
-            return Err(
-                "The extracted F1DB database size is outside the permitted range.".to_string(),
-            );
-        }
-
-        let mut entry = archive
-            .by_index(entry_index)
-            .map_err(|error| format!("Unable to open F1DB database entry: {error}"))?;
-
-        let mut output = File::options()
-            .write(true)
-            .create_new(true)
-            .open(&extracted_path)
-            .map_err(|error| format!("Unable to create staged F1DB database: {error}"))?;
-
-        let copied_bytes = io::copy(&mut entry, &mut output)
-            .map_err(|error| format!("Unable to extract F1DB database: {error}"))?;
-
-        if copied_bytes != expected_size {
-            return Err(format!(
-                "Extracted F1DB database size mismatch. Expected {expected_size}, received {copied_bytes}."
-            ));
-        }
-
-        output
-            .flush()
-            .map_err(|error| format!("Unable to flush extracted F1DB database: {error}"))?;
-
-        output
-            .sync_all()
-            .map_err(|error| format!("Unable to sync extracted F1DB database: {error}"))?;
-
-        Ok(())
-    })();
-
-    if let Err(error) = extraction_result {
-        let _ = fs::remove_file(&extracted_path);
-        return Err(error);
-    }
-
-    let validation = validate_snapshot(&extracted_path);
-
-    let record_count = match validation {
-        Ok(value) => value,
-        Err(error) => {
-            let _ = fs::remove_file(&extracted_path);
-            return Err(format!("F1DB database validation failed: {error}"));
-        }
-    };
-
-    let snapshot_sha256 = match sha256_file(&extracted_path) {
-        Ok(value) => value,
-        Err(error) => {
-            let _ = fs::remove_file(&extracted_path);
-            return Err(error);
-        }
-    };
-
-    let file_size_bytes = match fs::metadata(&extracted_path) {
-        Ok(metadata) => metadata.len(),
-        Err(error) => {
-            let _ = fs::remove_file(&extracted_path);
-            return Err(format!(
-                "Unable to inspect extracted F1DB database: {error}"
-            ));
-        }
-    };
-
-    let release_directory = application_data_directory
-        .join("f1-sources")
-        .join("f1db")
-        .join(F1DB_VERSION);
-
-    fs::create_dir_all(&release_directory)
-        .map_err(|error| format!("Unable to create F1DB release directory: {error}"))?;
-
-    let final_path = release_directory.join(F1DB_DATABASE_NAME);
-
-    if final_path.exists() {
-        let _ = fs::remove_file(&extracted_path);
-
-        return Err(format!(
-            "An unregistered F1DB snapshot already exists at '{}'. It was not overwritten.",
-            final_path.display()
-        ));
-    }
-
-    fs::rename(&extracted_path, &final_path)
-        .map_err(|error| format!("Unable to publish validated F1DB snapshot: {error}"))?;
-
-    let _ = fs::remove_dir(&staging_directory);
-
-    Ok(PreparedSnapshot {
-        path: final_path,
-        snapshot_sha256,
-        archive_sha256,
-        file_size_bytes,
-        record_count,
-    })
 }
 
 #[tauri::command]
@@ -1263,7 +633,7 @@ pub fn get_f1_library_status(
         )
         .map_err(|error| format!("Unable to read latest successful import: {error}"))?;
 
-    let f1db_dataset: Option<(String, i64, Option<String>, Option<String>, String)> = connection
+    let f1db_dataset: Option<F1DbDatasetStatus> = connection
         .query_row(
             "
                 SELECT
@@ -1280,13 +650,13 @@ pub fn get_f1_library_status(
                 ",
             [],
             |row| {
-                Ok((
-                    row.get(0)?,
-                    row.get(1)?,
-                    row.get(2)?,
-                    row.get(3)?,
-                    row.get(4)?,
-                ))
+                Ok(F1DbDatasetStatus {
+                    source_version: row.get(0)?,
+                    record_count: row.get(1)?,
+                    storage_path: row.get(2)?,
+                    checksum_sha256: row.get(3)?,
+                    imported_at: row.get(4)?,
+                })
             },
         )
         .optional()
@@ -1299,12 +669,12 @@ pub fn get_f1_library_status(
         f1db_snapshot_sha256,
         f1db_imported_at,
     ) = match f1db_dataset {
-        Some((version, count, path, checksum, imported_at)) => (
-            Some(version),
-            Some(count),
-            path,
-            checksum,
-            Some(imported_at),
+        Some(dataset) => (
+            Some(dataset.source_version),
+            Some(dataset.record_count),
+            dataset.storage_path,
+            dataset.checksum_sha256,
+            Some(dataset.imported_at),
         ),
         None => (None, None, None, None, None),
     };

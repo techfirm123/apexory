@@ -54,6 +54,16 @@ struct PreparedSnapshot {
     record_count: i64,
 }
 
+#[derive(Debug)]
+struct ExistingSnapshotRecord {
+    dataset_id: String,
+    storage_path: Option<String>,
+    record_count: i64,
+    snapshot_sha256: Option<String>,
+    archive_sha256: Option<String>,
+    file_size_bytes: i64,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct TableCount {
@@ -361,10 +371,10 @@ fn create_import_run(
 }
 
 fn mark_run_failed(library: &F1LibraryState, import_run_id: i64, message: &str) {
-    if let Ok(mut connection_guard) = library.connection.lock() {
-        if let Some(connection) = connection_guard.as_mut() {
-            mark_import_failed(connection, import_run_id, message);
-        }
+    if let Ok(mut connection_guard) = library.connection.lock()
+        && let Some(connection) = connection_guard.as_mut()
+    {
+        mark_import_failed(connection, import_run_id, message);
     }
 }
 
@@ -372,14 +382,7 @@ fn read_existing_snapshot(
     connection: &Connection,
     version: &str,
 ) -> Result<Option<F1DbImportResult>, String> {
-    let existing: Option<(
-        String,
-        Option<String>,
-        i64,
-        Option<String>,
-        Option<String>,
-        i64,
-    )> = connection
+    let existing: Option<ExistingSnapshotRecord> = connection
         .query_row(
             "
             SELECT
@@ -396,32 +399,24 @@ fn read_existing_snapshot(
             ",
             params![DATASET_KEY, version],
             |row| {
-                Ok((
-                    row.get(0)?,
-                    row.get(1)?,
-                    row.get(2)?,
-                    row.get(3)?,
-                    row.get(4)?,
-                    row.get(5)?,
-                ))
+                Ok(ExistingSnapshotRecord {
+                    dataset_id: row.get(0)?,
+                    storage_path: row.get(1)?,
+                    record_count: row.get(2)?,
+                    snapshot_sha256: row.get(3)?,
+                    archive_sha256: row.get(4)?,
+                    file_size_bytes: row.get(5)?,
+                })
             },
         )
         .optional()
         .map_err(|error| format!("Unable to inspect an existing F1DB snapshot: {error}"))?;
 
-    let Some((
-        dataset_id,
-        storage_path,
-        registered_record_count,
-        registered_snapshot_sha256,
-        registered_archive_sha256,
-        registered_size,
-    )) = existing
-    else {
+    let Some(existing) = existing else {
         return Ok(None);
     };
 
-    let snapshot_path = PathBuf::from(storage_path.ok_or_else(|| {
+    let snapshot_path = PathBuf::from(existing.storage_path.ok_or_else(|| {
         "The registered F1DB dataset has no storage path. Manual repair is required.".to_string()
     })?);
 
@@ -433,12 +428,12 @@ fn read_existing_snapshot(
         ));
     }
 
-    let expected_snapshot_sha256 = registered_snapshot_sha256.ok_or_else(|| {
+    let expected_snapshot_sha256 = existing.snapshot_sha256.ok_or_else(|| {
         "The registered F1DB snapshot has no SHA-256 checksum. Manual repair is required."
             .to_string()
     })?;
 
-    let expected_archive_sha256 = registered_archive_sha256.ok_or_else(|| {
+    let expected_archive_sha256 = existing.archive_sha256.ok_or_else(|| {
         "The registered F1DB archive has no SHA-256 checksum. Manual repair is required."
             .to_string()
     })?;
@@ -449,7 +444,7 @@ fn read_existing_snapshot(
     let metadata = fs::metadata(&snapshot_path)
         .map_err(|error| format!("Unable to inspect the registered F1DB snapshot: {error}"))?;
 
-    if registered_size < 0 || metadata.len() != registered_size as u64 {
+    if existing.file_size_bytes < 0 || metadata.len() != existing.file_size_bytes as u64 {
         return Err(
             "The registered F1DB snapshot size has changed. Manual repair is required.".into(),
         );
@@ -465,7 +460,7 @@ fn read_existing_snapshot(
 
     let validation = validate_snapshot(&snapshot_path)?;
 
-    if validation.total_record_count != registered_record_count {
+    if validation.total_record_count != existing.record_count {
         return Err("The registered F1DB snapshot record count has changed. \
              Manual repair is required."
             .into());
@@ -494,7 +489,7 @@ fn read_existing_snapshot(
         || provenance.snapshot_sha256 != expected_snapshot_sha256
         || provenance.archive_sha256 != expected_archive_sha256
         || provenance.snapshot_size_bytes != metadata.len()
-        || provenance.validation.total_record_count != registered_record_count
+        || provenance.validation.total_record_count != existing.record_count
     {
         return Err(
             "The F1DB provenance metadata does not match the registered snapshot. \
@@ -504,13 +499,13 @@ fn read_existing_snapshot(
     }
 
     Ok(Some(F1DbImportResult {
-        dataset_id,
+        dataset_id: existing.dataset_id,
         source_version: version.to_string(),
         snapshot_path: snapshot_path.display().to_string(),
         snapshot_sha256: expected_snapshot_sha256,
         archive_sha256: expected_archive_sha256,
         file_size_bytes: metadata.len(),
-        record_count: registered_record_count,
+        record_count: existing.record_count,
         import_run_id: None,
         already_imported: true,
     }))
@@ -645,14 +640,14 @@ async fn download_archive(
         .error_for_status()
         .map_err(|error| format!("The F1DB download returned an HTTP error: {error}"))?;
 
-    if let Some(content_length) = response.content_length() {
-        if content_length != release.archive_size_bytes {
-            return Err(format!(
-                "The F1DB archive size reported by the server ({content_length}) \
-                 does not match the release metadata ({}).",
-                release.archive_size_bytes
-            ));
-        }
+    if let Some(content_length) = response.content_length()
+        && content_length != release.archive_size_bytes
+    {
+        return Err(format!(
+            "The F1DB archive size reported by the server ({content_length}) \
+             does not match the release metadata ({}).",
+            release.archive_size_bytes
+        ));
     }
 
     let mut output = OpenOptions::new()
@@ -1243,14 +1238,14 @@ async fn install_latest_inner(
 
     validate_release_descriptor(&release)?;
 
-    if let Some(expected_version) = expected_version {
-        if expected_version != release.version {
-            return Err(format!(
-                "The latest F1DB release changed from {expected_version} to {}. \
-                 Check for the latest release again before installing.",
-                release.version
-            ));
-        }
+    if let Some(expected_version) = expected_version
+        && expected_version != release.version
+    {
+        return Err(format!(
+            "The latest F1DB release changed from {expected_version} to {}. \
+             Check for the latest release again before installing.",
+            release.version
+        ));
     }
 
     let library_data_directory = library

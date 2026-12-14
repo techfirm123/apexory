@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 
 import F1ConstructorExplorer from "./F1ConstructorExplorer";
+import F1ChampionshipExplorer from "./F1ChampionshipExplorer";
 
 import {
   getF1DbDriver,
@@ -558,10 +559,6 @@ function DriverProfileDialog({
   );
 }
 
-// ============================================================
-// DRIVER EXPLORER
-// ============================================================
-
 export default function F1HistoricalUniverse({
   onReturn
 }: {
@@ -590,6 +587,16 @@ export default function F1HistoricalUniverse({
   const [showConstructors, setShowConstructors] = useState(false);
   const [initialConstructorId, setInitialConstructorId] =
     useState<string | null>(null);
+
+  const [showChampionships, setShowChampionships] = useState(false);
+  const [
+    returnToChampionshipsAfterConstructor,
+    setReturnToChampionshipsAfterConstructor
+  ] = useState(false);
+  const [
+    returnToChampionshipsAfterDriver,
+    setReturnToChampionshipsAfterDriver
+  ] = useState(false);
 
   const requestSequence = useRef(0);
 
@@ -757,20 +764,32 @@ export default function F1HistoricalUniverse({
   };
 
   const openDriver = (driverId: string) => {
+    setReturnToChampionshipsAfterDriver(false);
     setSelectedDriverId(driverId);
   };
 
   const closeDriver = () => {
     setSelectedDriverId(null);
+
+    if (returnToChampionshipsAfterDriver) {
+      setReturnToChampionshipsAfterDriver(false);
+      setShowChampionships(true);
+    }
   };
 
   const openConstructor = (constructorId: string) => {
+    const shouldReturnToChampionships =
+      returnToChampionshipsAfterDriver;
+
+    setReturnToChampionshipsAfterDriver(false);
+    setReturnToChampionshipsAfterConstructor(shouldReturnToChampionships);
     setSelectedDriverId(null);
     setInitialConstructorId(constructorId);
     setShowConstructors(true);
   };
 
   const openConstructorDirectory = () => {
+    setReturnToChampionshipsAfterConstructor(false);
     setInitialConstructorId(null);
     setShowConstructors(true);
   };
@@ -778,12 +797,41 @@ export default function F1HistoricalUniverse({
   const returnToDrivers = () => {
     setShowConstructors(false);
     setInitialConstructorId(null);
+
+    if (returnToChampionshipsAfterConstructor) {
+      setReturnToChampionshipsAfterConstructor(false);
+      setShowChampionships(true);
+    }
   };
 
   const openDriverFromConstructor = (driverId: string) => {
+    setReturnToChampionshipsAfterDriver(
+      returnToChampionshipsAfterConstructor
+    );
+    setReturnToChampionshipsAfterConstructor(false);
     setShowConstructors(false);
     setInitialConstructorId(null);
     setSelectedDriverId(driverId);
+  };
+
+  const openChampionshipArchive = () => {
+    setReturnToChampionshipsAfterConstructor(false);
+    setReturnToChampionshipsAfterDriver(false);
+    setShowConstructors(false);
+    setShowChampionships(true);
+  };
+
+  const openDriverFromChampionship = (driverId: string) => {
+    setReturnToChampionshipsAfterDriver(true);
+    setSelectedDriverId(driverId);
+    setShowChampionships(false);
+  };
+
+  const openConstructorFromChampionship = (constructorId: string) => {
+    setReturnToChampionshipsAfterConstructor(true);
+    setInitialConstructorId(constructorId);
+    setShowChampionships(false);
+    setShowConstructors(true);
   };
 
   const firstResult = pageData && pageData.totalCount > 0
@@ -804,6 +852,16 @@ export default function F1HistoricalUniverse({
         initialConstructorId={initialConstructorId}
         onReturn={returnToDrivers}
         onOpenDriver={openDriverFromConstructor}
+      />
+    );
+  }
+
+  if (showChampionships) {
+    return (
+      <F1ChampionshipExplorer
+        onReturn={() => setShowChampionships(false)}
+        onOpenDriver={openDriverFromChampionship}
+        onOpenConstructor={openConstructorFromChampionship}
       />
     );
   }
@@ -851,10 +909,21 @@ export default function F1HistoricalUniverse({
             <ChevronRight size={14} />
           </button>
 
+          <button
+            type="button"
+            className="constructor-explorer-entry"
+            onClick={openChampionshipArchive}
+          >
+            <Trophy size={15} />
+            Championship archive
+            <ChevronRight size={14} />
+          </button>
+
           <div className="driver-source-badge">
             <span className="driver-source-indicator" />
             <div>
               <strong>F1DB DATASET</strong>
+
               <span>
                 {pageData?.sourceVersion ??
                   filterOptions?.sourceVersion ??

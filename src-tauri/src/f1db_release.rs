@@ -165,10 +165,7 @@ fn checksum_for_asset(contents: &str, expected_filename: &str) -> Result<String,
 
         let filename = filename.trim().trim_start_matches('*');
 
-        let basename = filename
-            .rsplit(|character| character == '/' || character == '\\')
-            .next()
-            .unwrap_or(filename);
+        let basename = filename.rsplit(['/', '\\']).next().unwrap_or(filename);
 
         if basename != expected_filename {
             continue;
@@ -260,12 +257,10 @@ pub async fn get_latest_f1db_release() -> Result<F1DbRelease, String> {
         .map(parse_github_digest)
         .transpose()?;
 
-    if let Some(github_checksum) = &github_checksum {
-        if github_checksum != &published_checksum {
-            return Err(
-                "The GitHub asset digest does not match the release checksum manifest.".into(),
-            );
-        }
+    if let Some(github_checksum) = &github_checksum
+        && github_checksum != &published_checksum
+    {
+        return Err("The GitHub asset digest does not match the release checksum manifest.".into());
     }
 
     let published_at = release
@@ -275,7 +270,7 @@ pub async fn get_latest_f1db_release() -> Result<F1DbRelease, String> {
     Ok(F1DbRelease {
         source_id: "f1db".into(),
         version: release.tag_name.clone(),
-        release_name: release.name.unwrap_or_else(|| release.tag_name),
+        release_name: release.name.unwrap_or(release.tag_name),
         published_at,
         release_url: expected_release_url,
         archive_name: ARCHIVE_NAME.into(),

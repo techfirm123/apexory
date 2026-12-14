@@ -1,4 +1,4 @@
-
+mod f1_championship_explorer;
 mod f1_library;
 mod f1db_release;
 
@@ -205,12 +205,13 @@ pub fn run() {
             f1_library::get_f1_library_status,
             f1_library::import_f1db,
             f1db_release::get_latest_f1db_release,
-
+            // Championship Explorer commands.
+            f1_championship_explorer::get_f1_championship_seasons,
+            f1_championship_explorer::get_f1_championship_season,
             // Driver Explorer commands.
             f1_library::driver_explorer::list_f1db_drivers,
             f1_library::driver_explorer::get_f1db_driver_filter_options,
             f1_library::driver_explorer::get_f1db_driver,
-
             // Constructor Explorer commands.
             f1_library::constructor_explorer::list_f1db_constructors,
             f1_library::constructor_explorer::get_f1db_constructor_filter_options,
