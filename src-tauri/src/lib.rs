@@ -1,4 +1,5 @@
 mod f1_championship_explorer;
+mod f1_driver_performance;
 mod f1_library;
 mod f1_race_explorer;
 mod f1_race_intelligence;
@@ -220,6 +221,7 @@ pub fn run() {
             f1_library::driver_explorer::list_f1db_drivers,
             f1_library::driver_explorer::get_f1db_driver_filter_options,
             f1_library::driver_explorer::get_f1db_driver,
+            f1_driver_performance::get_f1db_driver_event_performance,
             // Constructor Explorer commands.
             f1_library::constructor_explorer::list_f1db_constructors,
             f1_library::constructor_explorer::get_f1db_constructor_filter_options,

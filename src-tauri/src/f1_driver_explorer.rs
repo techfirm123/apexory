@@ -158,7 +158,9 @@ pub struct DriverProfile {
 // READ-ONLY SNAPSHOT ACCESS
 // ============================================================
 
-fn open_snapshot_connection(library: &F1LibraryState) -> Result<(Connection, String), String> {
+pub(crate) fn open_snapshot_connection(
+    library: &F1LibraryState,
+) -> Result<(Connection, String), String> {
     let registered_snapshot: Option<(String, Option<String>)> = {
         let connection_guard = library
             .connection

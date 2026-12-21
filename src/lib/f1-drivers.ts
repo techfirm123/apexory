@@ -1,3 +1,4 @@
+
 import { invoke } from "@tauri-apps/api/core";
 
 import type {
@@ -6,6 +7,10 @@ import type {
   DriverPage,
   DriverProfile
 } from "../types/f1-drivers";
+
+import type {
+  DriverEventPerformance
+} from "../types/f1-driver-performance";
 
 export function listF1DbDrivers(
   request: DriverListRequest
@@ -23,4 +28,13 @@ export function getF1DbDriver(driverId: string): Promise<DriverProfile> {
   return invoke<DriverProfile>("get_f1db_driver", {
     driverId
   });
+}
+
+export function getF1DbDriverEventPerformance(
+  driverId: string
+): Promise<DriverEventPerformance> {
+  return invoke<DriverEventPerformance>(
+    "get_f1db_driver_event_performance",
+    { driverId }
+  );
 }

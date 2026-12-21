@@ -1,6 +1,5 @@
 
 import { useEffect, useRef, useState } from "react";
-
 import type { FormEvent } from "react";
 
 import {
@@ -29,6 +28,7 @@ import {
 import F1ConstructorExplorer from "./F1ConstructorExplorer";
 import F1ChampionshipExplorer from "./F1ChampionshipExplorer";
 import F1RaceExplorer from "./F1RaceExplorer";
+import F1DriverEventPerformance from "./F1DriverEventPerformance";
 
 import {
   getF1DbDriver,
@@ -48,6 +48,7 @@ import type {
 
 import "../f1-driver-explorer.css";
 import "../f1-constructor-explorer.css";
+import "../f1-driver-performance.css";
 
 const PAGE_SIZE = 25;
 const SEARCH_DEBOUNCE_MS = 200;
@@ -411,6 +412,10 @@ function DriverProfileDialog({
                 <strong>{formatNumber(profile.grandSlams)}</strong>
               </div>
             </section>
+
+            {/* Driver event performance intelligence */}
+
+            <F1DriverEventPerformance driverId={driverId} />
 
             {/* Constructor affiliations */}
 
@@ -907,7 +912,7 @@ export default function F1HistoricalUniverse({
   };
 
   const openConstructorFromChampionship = (constructorId: string) => {
-    setReturnToChampionshipsAfterConstructor(true);
+    setReturnToChampionshipsAfterConstructor(false);
     setReturnToRacesAfterConstructor(false);
     setInitialConstructorId(constructorId);
     setShowChampionships(false);
