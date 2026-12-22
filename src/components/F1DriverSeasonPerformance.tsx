@@ -315,7 +315,10 @@ function SeasonDetail({
         <div className="di-season-subheading">
           <Flag size={15} />
           <strong>Constructor performance</strong>
-          <span>{season.constructors.length} teams</span>
+          <span>
+            {season.constructors.length}{" "}
+            {season.constructors.length === 1 ? "team" : "teams"}
+          </span>
         </div>
 
         {season.constructors.length === 0 ? (
