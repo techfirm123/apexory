@@ -143,10 +143,14 @@ fn query_constructor_seasons(
                         THEN rd.race_positions_gained
                     END) AS positions_gained,
 
-                    MAX(CASE
-                        WHEN rd.type = 'RACE_RESULT'
-                        THEN rd.race_points
-                    END) AS race_points
+                    SUM(CASE
+                        WHEN rd.type IN (
+                            'RACE_RESULT',
+                            'SPRINT_RACE_RESULT'
+                        )
+                        THEN COALESCE(rd.race_points, 0)
+                        ELSE 0
+                    END) AS constructor_points
 
                 FROM race_data rd
                 INNER JOIN race r
@@ -155,7 +159,8 @@ fn query_constructor_seasons(
                 WHERE rd.driver_id = ?1
                   AND rd.type IN (
                       'QUALIFYING_RESULT',
-                      'RACE_RESULT'
+                      'RACE_RESULT',
+                      'SPRINT_RACE_RESULT'
                   )
                   AND rd.constructor_id IS NOT NULL
 
@@ -200,7 +205,7 @@ fn query_constructor_seasons(
                     THEN 1 ELSE 0
                 END),
 
-                COALESCE(SUM(event_results.race_points), 0)
+                COALESCE(SUM(event_results.constructor_points), 0)
 
             FROM event_results
 
@@ -430,8 +435,6 @@ fn query_driver_season_performance(
         season.constructors = constructors_by_year.remove(year).unwrap_or_default();
     }
 
-    // Convert the intermediate (year, record) tuples into the public
-    // response type before calculating coverage.
     let seasons: Vec<DriverSeasonPerformanceRecord> =
         seasons.into_iter().map(|(_, season)| season).collect();
 
@@ -565,6 +568,7 @@ mod tests {
                 INSERT INTO race_data VALUES
                     (1, 'driver-a', 'team-a', 'QUALIFYING_RESULT', 3, NULL, NULL, NULL),
                     (1, 'driver-a', 'team-a', 'RACE_RESULT', 2, 3, 1, 18),
+                    (1, 'driver-a', 'team-a', 'SPRINT_RACE_RESULT', 1, NULL, NULL, 3),
                     (2, 'driver-a', 'team-a', 'QUALIFYING_RESULT', 1, NULL, NULL, NULL),
                     (2, 'driver-a', 'team-a', 'RACE_RESULT', 1, 1, 0, 25),
                     (3, 'driver-a', 'team-b', 'QUALIFYING_RESULT', 2, NULL, NULL, NULL),
@@ -603,7 +607,7 @@ mod tests {
     }
 
     #[test]
-    fn calculates_event_position_averages_from_numeric_results() {
+    fn calculates_event_position_averages_from_grand_prix_results_only() {
         let connection = fixture();
 
         let result = query_driver_season_performance(&connection, "test", "driver-a").unwrap();
@@ -617,6 +621,25 @@ mod tests {
         assert_eq!(season.average_grid_position, Some(2.0));
         assert_eq!(season.average_finish_position, Some(1.5));
         assert_eq!(season.average_positions_gained, Some(0.5));
+    }
+
+    #[test]
+    fn includes_sprint_points_in_constructor_total_without_changing_gp_metrics() {
+        let connection = fixture();
+
+        let result = query_driver_season_performance(&connection, "test", "driver-a").unwrap();
+
+        let season = &result.seasons[0];
+        let constructor = &season.constructors[0];
+
+        // Grand Prix points: 18 + 25. Sprint points: 3.
+        assert_eq!(constructor.points, 46.0);
+
+        // Sprint result must not become another Grand Prix event or win.
+        assert_eq!(constructor.race_result_events, 2);
+        assert_eq!(constructor.race_wins, 1);
+        assert_eq!(constructor.podiums, 2);
+        assert_eq!(constructor.average_finish_position, Some(1.5));
     }
 
     #[test]

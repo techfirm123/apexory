@@ -1,3 +1,4 @@
+
 import { invoke } from "@tauri-apps/api/core";
 
 import type {
@@ -14,6 +15,10 @@ import type {
 import type {
   DriverTeammateBattles
 } from "../types/f1-driver-teammate-battles";
+
+import type {
+  DriverSeasonPerformance
+} from "../types/f1-driver-season-performance";
 
 export function listF1DbDrivers(
   request: DriverListRequest
@@ -43,6 +48,15 @@ export function getF1DbDriverTeammateBattles(
 ): Promise<DriverTeammateBattles> {
   return invoke<DriverTeammateBattles>(
     "get_f1db_driver_teammate_battles",
+    { driverId }
+  );
+}
+
+export function getF1DbDriverSeasonPerformance(
+  driverId: string
+): Promise<DriverSeasonPerformance> {
+  return invoke<DriverSeasonPerformance>(
+    "get_f1db_driver_season_performance",
     { driverId }
   );
 }

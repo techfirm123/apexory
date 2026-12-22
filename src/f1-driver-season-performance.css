@@ -1,0 +1,545 @@
+
+/* ============================================================
+   APEXORY — DRIVER SEASON PERFORMANCE
+   ============================================================ */
+
+.di-season-section {
+  --season-accent: #b8d77c;
+  --season-muted: #929d90;
+  --season-border: #303a31;
+  --season-surface: #1b241d;
+
+  margin: 24px 29px;
+  padding: 22px;
+  overflow: hidden;
+  border: 1px solid var(--season-border);
+  border-radius: 12px;
+  background:
+    radial-gradient(
+      ellipse at 100% 0%,
+      rgba(184, 215, 124, 0.065),
+      transparent 48%
+    ),
+    linear-gradient(145deg, #19221b 0%, #151c17 100%);
+}
+
+.di-season-section-heading,
+.di-season-chart-heading,
+.di-season-detail-heading,
+.di-season-constructor-heading,
+.di-season-selector-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.di-season-section-heading {
+  align-items: flex-start;
+  margin-bottom: 19px;
+}
+
+.di-season-eyebrow {
+  color: #a9c775;
+  font-size: 8px;
+  font-weight: 850;
+  letter-spacing: 0.13em;
+}
+
+.di-season-section-heading h3 {
+  margin: 7px 0 0;
+  color: #edf1e8;
+  font-size: 19px;
+  font-weight: 650;
+  letter-spacing: -0.035em;
+}
+
+.di-season-section-heading p {
+  max-width: 580px;
+  margin: 7px 0 0;
+  color: var(--season-muted);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.di-season-heading-icon {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  place-items: center;
+  border: 1px solid #46543d;
+  border-radius: 10px;
+  color: var(--season-accent);
+  background: rgba(184, 215, 124, 0.07);
+}
+
+.di-season-coverage {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 9px;
+  margin-bottom: 14px;
+}
+
+.di-season-coverage > div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 5px;
+  padding: 12px;
+  border: 1px solid #303a31;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.018);
+}
+
+.di-season-coverage strong {
+  color: #e8efdf;
+  font-size: 22px;
+  font-weight: 680;
+  font-variant-numeric: tabular-nums;
+}
+
+.di-season-coverage span {
+  color: #899587;
+  font-size: 8px;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+}
+
+.di-season-chart {
+  padding: 16px;
+  border: 1px solid #344034;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.018);
+}
+
+.di-season-chart-heading {
+  align-items: flex-start;
+}
+
+.di-season-chart-heading h4 {
+  margin: 6px 0 0;
+  color: #e5ecdf;
+  font-size: 13px;
+  font-weight: 620;
+}
+
+.di-season-chart-unit {
+  color: #8e9a89;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+
+.di-season-chart-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 10px;
+  overflow: visible;
+}
+
+.di-season-chart-gridline {
+  stroke: #344034;
+  stroke-width: 1;
+  stroke-dasharray: 3 5;
+}
+
+.di-season-chart-axis {
+  fill: #839080;
+  font-size: 9px;
+}
+
+.di-season-chart-year {
+  fill: #9aa593;
+  font-size: 9px;
+}
+
+.di-season-chart-area {
+  fill: rgba(184, 215, 124, 0.09);
+}
+
+.di-season-chart-line {
+  fill: none;
+  stroke: #b8d77c;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.di-season-chart-point {
+  cursor: pointer;
+  outline: none;
+}
+
+.di-season-chart-point circle {
+  fill: #1b241d;
+  stroke: #b8d77c;
+  stroke-width: 2;
+  transition: r 140ms ease, fill 140ms ease;
+}
+
+.di-season-chart-point:hover circle,
+.di-season-chart-point:focus circle,
+.di-season-chart-point.is-selected circle {
+  fill: #b8d77c;
+  stroke: #e1f3bd;
+}
+
+.di-season-chart-hint {
+  margin-top: 4px;
+  color: #81907d;
+  font-size: 9px;
+}
+
+.di-season-selector-row {
+  margin: 20px 0 12px;
+}
+
+.di-season-selector-row h4 {
+  margin: 5px 0 0;
+  color: #e6ede0;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.di-season-select-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.di-season-select-wrap select {
+  min-width: 115px;
+  appearance: none;
+  padding: 9px 32px 9px 12px;
+  border: 1px solid #46543d;
+  border-radius: 7px;
+  color: #e5edda;
+  font: inherit;
+  font-size: 11px;
+  background: #222d23;
+  cursor: pointer;
+}
+
+.di-season-select-wrap > svg {
+  position: absolute;
+  right: 10px;
+  color: #a9c775;
+  pointer-events: none;
+}
+
+.di-season-detail {
+  padding: 17px;
+  border: 1px solid #344034;
+  border-radius: 10px;
+  background: var(--season-surface);
+}
+
+.di-season-detail-heading {
+  margin-bottom: 15px;
+}
+
+.di-season-detail-heading h4 {
+  margin: 6px 0 0;
+  color: #edf1e8;
+  font-size: 17px;
+  font-weight: 680;
+}
+
+.di-season-champion {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 9px;
+  border: 1px solid #647448;
+  border-radius: 6px;
+  color: #d5e9a6;
+  font-size: 8px;
+  font-weight: 850;
+  letter-spacing: 0.08em;
+  background: rgba(184, 215, 124, 0.08);
+}
+
+.di-season-metric-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.di-season-metric {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+  padding: 11px;
+  border: 1px solid #303a31;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.015);
+}
+
+.di-season-metric > span {
+  color: #899587;
+  font-size: 8px;
+  font-weight: 780;
+  letter-spacing: 0.08em;
+}
+
+.di-season-metric > strong {
+  overflow: hidden;
+  color: #e9efe2;
+  font-size: 20px;
+  font-weight: 680;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+
+.di-season-metric > small {
+  color: #81907d;
+  font-size: 9px;
+}
+
+.di-season-performance-block,
+.di-season-constructors {
+  margin-top: 19px;
+}
+
+.di-season-subheading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 11px;
+  color: #b8d77c;
+}
+
+.di-season-subheading strong {
+  color: #dce6d4;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.di-season-subheading > span {
+  margin-left: auto;
+  color: #849181;
+  font-size: 9px;
+}
+
+.di-season-average-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.di-season-average-grid > div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 12px;
+  border-left: 2px solid #596c45;
+  background: rgba(255, 255, 255, 0.018);
+}
+
+.di-season-average-grid span {
+  color: #9aa592;
+  font-size: 9px;
+}
+
+.di-season-average-grid strong {
+  color: #e7eee0;
+  font-size: 18px;
+  font-weight: 670;
+  font-variant-numeric: tabular-nums;
+}
+
+.di-season-average-grid small {
+  color: #7f8d7a;
+  font-size: 8px;
+}
+
+.di-season-constructor-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.di-season-constructor-card {
+  min-width: 0;
+  padding: 13px;
+  border: 1px solid #344034;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.018);
+}
+
+.di-season-constructor-heading {
+  padding-bottom: 10px;
+  border-bottom: 1px solid #344034;
+}
+
+.di-season-constructor-heading strong {
+  overflow: hidden;
+  color: #e5ecdf;
+  font-size: 11px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+}
+
+.di-season-constructor-heading span {
+  flex-shrink: 0;
+  color: #b8d77c;
+  font-size: 10px;
+  font-weight: 650;
+}
+
+.di-season-constructor-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  padding-top: 10px;
+}
+
+.di-season-constructor-stats > div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.di-season-constructor-stats span {
+  color: #879385;
+  font-size: 8px;
+}
+
+.di-season-constructor-stats strong {
+  color: #e4ebdc;
+  font-size: 12px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.di-season-empty {
+  padding: 20px;
+  color: #8f9a8c;
+  font-size: 10px;
+  text-align: center;
+}
+
+.di-season-attribution {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 15px;
+  padding-top: 13px;
+  border-top: 1px solid #303a31;
+  color: #849181;
+  font-size: 9px;
+  line-height: 1.6;
+}
+
+.di-season-attribution svg {
+  flex: 0 0 14px;
+  margin-top: 1px;
+  color: #a9c775;
+}
+
+.di-season-state {
+  display: flex;
+  min-height: 145px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 22px;
+  border: 1px dashed #3a4738;
+  border-radius: 9px;
+  text-align: center;
+}
+
+.di-season-state > svg {
+  color: var(--season-accent);
+}
+
+.di-season-state > strong {
+  color: #e5ebdf;
+  font-size: 12px;
+}
+
+.di-season-state > span {
+  max-width: 460px;
+  color: #8f9a8c;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.di-season-state.is-error > svg {
+  color: #d6a477;
+}
+
+.di-season-state > button {
+  margin-top: 5px;
+  padding: 7px 13px;
+  border: 1px solid #46543d;
+  border-radius: 6px;
+  color: #dce6d0;
+  font-size: 10px;
+  background: #222d23;
+  cursor: pointer;
+}
+
+.di-season-state > button:hover {
+  border-color: #92ac5f;
+}
+
+@media (max-width: 760px) {
+  .di-season-section {
+    margin-right: 22px;
+    margin-left: 22px;
+  }
+
+  .di-season-coverage,
+  .di-season-metric-grid,
+  .di-season-average-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .di-season-constructor-list {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 520px) {
+  .di-season-section {
+    margin: 18px;
+    padding: 15px;
+  }
+
+  .di-season-section-heading h3 {
+    font-size: 17px;
+  }
+
+  .di-season-chart {
+    padding: 11px;
+  }
+
+  .di-season-detail {
+    padding: 12px;
+  }
+
+  .di-season-constructor-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .di-season-champion {
+    font-size: 7px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .di-season-section *,
+  .di-season-section *::before,
+  .di-season-section *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
