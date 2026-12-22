@@ -1,5 +1,5 @@
 
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import {
   Activity,
   ArrowDownRight,
@@ -19,6 +19,8 @@ import type {
   DriverEventPerformance,
   DriverEventPerformanceRecord
 } from "../types/f1-driver-performance";
+
+import F1DriverTeammateBattles from "./F1DriverTeammateBattles";
 
 interface Props {
   driverId: string;
@@ -49,14 +51,14 @@ function formatDate(value: string): string {
 }
 
 function positionLabel(
-  number: number | null,
-  text: string | null
+  positionNumber: number | null,
+  positionText: string | null
 ): string {
-  if (text) {
-    return text;
+  if (positionText) {
+    return positionText;
   }
 
-  return number !== null ? `P${number}` : "—";
+  return positionNumber !== null ? `P${positionNumber}` : "—";
 }
 
 function comparePositions(
@@ -76,6 +78,24 @@ function comparePositions(
   }
 
   return "unchanged";
+}
+
+function bestQualifyingTime(
+  event: DriverEventPerformanceRecord
+): string {
+  const candidates = [
+    event.qualifyingTime,
+    event.qualifyingQ3,
+    event.qualifyingQ2,
+    event.qualifyingQ1
+  ];
+
+  return (
+    candidates.find(
+      (value): value is string =>
+        typeof value === "string" && value.trim().length > 0
+    ) ?? "Not recorded"
+  );
 }
 
 function PositionChange({
@@ -125,16 +145,16 @@ function EventDetails({
 
         <div className="di-detail-grid">
           <span>Best recorded time</span>
-          <strong>{event.qualifyingTime ?? "Not recorded"}</strong>
+          <strong>{bestQualifyingTime(event)}</strong>
 
           <span>Q1</span>
-          <strong>{event.qualifyingQ1 ?? "—"}</strong>
+          <strong>{event.qualifyingQ1 || "—"}</strong>
 
           <span>Q2</span>
-          <strong>{event.qualifyingQ2 ?? "—"}</strong>
+          <strong>{event.qualifyingQ2 || "—"}</strong>
 
           <span>Q3</span>
-          <strong>{event.qualifyingQ3 ?? "—"}</strong>
+          <strong>{event.qualifyingQ3 || "—"}</strong>
 
           <span>Laps</span>
           <strong>
@@ -153,7 +173,7 @@ function EventDetails({
 
         <div className="di-detail-grid">
           <span>Race time</span>
-          <strong>{event.raceTime ?? "Not recorded"}</strong>
+          <strong>{event.raceTime || "Not recorded"}</strong>
 
           <span>Completed laps</span>
           <strong>
@@ -181,7 +201,7 @@ function EventDetails({
           </strong>
 
           <span>Retirement</span>
-          <strong>{event.retirementReason ?? "—"}</strong>
+          <strong>{event.retirementReason || "—"}</strong>
         </div>
       </div>
     </div>
@@ -195,6 +215,7 @@ export default function F1DriverEventPerformance({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [expandedRaceId, setExpandedRaceId] = useState<number | null>(null);
+  const [reload, setReload] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -227,7 +248,7 @@ export default function F1DriverEventPerformance({
     return () => {
       active = false;
     };
-  }, [driverId]);
+  }, [driverId, reload]);
 
   const comparison = useMemo(() => {
     const comparable = (data?.events ?? []).filter(
@@ -296,20 +317,7 @@ export default function F1DriverEventPerformance({
           <span>{error}</span>
           <button
             type="button"
-            onClick={() => {
-              setLoading(true);
-              setError(null);
-              void getF1DbDriverEventPerformance(driverId)
-                .then(setData)
-                .catch((cause: unknown) => {
-                  setError(
-                    cause instanceof Error
-                      ? cause.message
-                      : String(cause)
-                  );
-                })
-                .finally(() => setLoading(false));
-            }}
+            onClick={() => setReload((value) => value + 1)}
           >
             Retry
           </button>
@@ -475,8 +483,8 @@ export default function F1DriverEventPerformance({
               const expanded = expandedRaceId === event.raceId;
 
               return (
-                <>
-                  <tr key={event.raceId}>
+                <Fragment key={event.raceId}>
+                  <tr>
                     <td className="di-event-name">
                       <strong>{event.officialName}</strong>
                       <small>
@@ -537,21 +545,20 @@ export default function F1DriverEventPerformance({
                   </tr>
 
                   {expanded && (
-                    <tr
-                      key={`${event.raceId}-details`}
-                      className="di-expanded-row"
-                    >
+                    <tr className="di-expanded-row">
                       <td colSpan={7}>
                         <EventDetails event={event} />
                       </td>
                     </tr>
                   )}
-                </>
+                </Fragment>
               );
             })}
           </tbody>
         </table>
       </div>
+
+      <F1DriverTeammateBattles driverId={driverId} />
 
       <div className="di-performance-attribution">
         <ShieldCheck size={14} />
