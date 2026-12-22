@@ -1,5 +1,6 @@
 mod f1_championship_explorer;
 mod f1_driver_performance;
+mod f1_driver_season_performance;
 mod f1_driver_teammate_battles;
 mod f1_library;
 mod f1_race_explorer;
@@ -216,6 +217,7 @@ pub fn run() {
             f1_library::driver_explorer::get_f1db_driver_filter_options,
             f1_library::driver_explorer::get_f1db_driver,
             f1_driver_performance::get_f1db_driver_event_performance,
+            f1_driver_season_performance::get_f1db_driver_season_performance,
             f1_driver_teammate_battles::get_f1db_driver_teammate_battles,
             f1_library::constructor_explorer::list_f1db_constructors,
             f1_library::constructor_explorer::get_f1db_constructor_filter_options,
