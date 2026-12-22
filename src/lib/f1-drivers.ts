@@ -20,6 +20,10 @@ import type {
   DriverSeasonPerformance
 } from "../types/f1-driver-season-performance";
 
+import type {
+  DriverCareerInsights
+} from "../types/f1-driver-career-insights";
+
 export function listF1DbDrivers(
   request: DriverListRequest
 ): Promise<DriverPage> {
@@ -57,6 +61,15 @@ export function getF1DbDriverSeasonPerformance(
 ): Promise<DriverSeasonPerformance> {
   return invoke<DriverSeasonPerformance>(
     "get_f1db_driver_season_performance",
+    { driverId }
+  );
+}
+
+export function getF1DbDriverCareerInsights(
+  driverId: string
+): Promise<DriverCareerInsights> {
+  return invoke<DriverCareerInsights>(
+    "get_f1db_driver_career_insights",
     { driverId }
   );
 }

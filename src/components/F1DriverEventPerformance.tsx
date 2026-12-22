@@ -20,8 +20,11 @@ import type {
   DriverEventPerformanceRecord
 } from "../types/f1-driver-performance";
 
+import F1DriverCareerMilestones from "./F1DriverCareerMilestones";
 import F1DriverSeasonPerformance from "./F1DriverSeasonPerformance";
 import F1DriverTeammateBattles from "./F1DriverTeammateBattles";
+
+import "../di-driver-career-milestones.css";
 
 interface Props {
   driverId: string;
@@ -281,6 +284,8 @@ export default function F1DriverEventPerformance({
 
   return (
     <>
+      <F1DriverCareerMilestones driverId={driverId} />
+
       <F1DriverSeasonPerformance driverId={driverId} />
 
       {loading && (

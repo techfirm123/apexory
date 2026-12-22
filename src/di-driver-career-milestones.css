@@ -1,0 +1,335 @@
+
+/* ============================================================
+   APEXORY — DRIVER CAREER MILESTONES
+   ============================================================ */
+
+.di-career-section {
+  padding: 23px 29px 22px;
+  border-top: 1px solid #303831;
+}
+
+.di-career-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 15px;
+  margin-bottom: 19px;
+}
+
+.di-career-heading h3 {
+  margin: 0;
+  color: #edf1e8;
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+}
+
+.di-career-heading p {
+  max-width: 520px;
+  margin: 7px 0 0;
+  color: #929d90;
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+.di-career-count {
+  flex-shrink: 0;
+  color: #a6b18f;
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: 0.1em;
+}
+
+/* Timeline */
+
+.di-career-timeline {
+  display: grid;
+  gap: 0;
+}
+
+.di-career-milestone {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+}
+
+.di-career-milestone-rail {
+  position: relative;
+  display: flex;
+  justify-content: center;
+}
+
+.di-career-milestone-node {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  place-items: center;
+  border: 1px solid #46543e;
+  border-radius: 50%;
+  background: #202a20;
+  color: #c8ef69;
+}
+
+.di-career-milestone-line {
+  position: absolute;
+  top: 34px;
+  bottom: 0;
+  width: 1px;
+  background: linear-gradient(
+    to bottom,
+    #536345,
+    #303b30
+  );
+}
+
+.di-career-milestone-card {
+  min-width: 0;
+  margin-bottom: 13px;
+  padding: 15px 17px;
+  border: 1px solid #303a31;
+  border-radius: 9px;
+  background:
+    linear-gradient(
+      115deg,
+      rgba(200, 239, 105, 0.035),
+      transparent 45%
+    ),
+    #1a211c;
+}
+
+.di-career-milestone-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.di-career-milestone-year {
+  display: block;
+  margin-bottom: 5px;
+  color: #c8ef69;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+}
+
+.di-career-milestone-card h4 {
+  margin: 0;
+  color: #e8eee3;
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+
+.di-career-champion-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  padding: 5px 7px;
+  border: 1px solid rgba(200, 239, 105, 0.25);
+  border-radius: 5px;
+  background: rgba(200, 239, 105, 0.08);
+  color: #d4ed9b;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+}
+
+/* Event and result details */
+
+.di-career-milestone-details {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) repeat(3, minmax(75px, 1fr));
+  gap: 13px;
+  align-items: start;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #303a31;
+}
+
+.di-career-milestone-event,
+.di-career-milestone-result,
+.di-career-milestone-points,
+.di-career-milestone-team {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  min-width: 0;
+}
+
+.di-career-detail-label {
+  color: #829080;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+
+.di-career-milestone-details strong {
+  overflow-wrap: anywhere;
+  color: #dce5d7;
+  font-size: 10px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.di-career-milestone-event > span:last-child {
+  color: #879385;
+  font-size: 9px;
+  line-height: 1.5;
+}
+
+/* Championship emphasis */
+
+.di-career-milestone-champion .di-career-milestone-node {
+  border-color: #839c50;
+  background: #303c26;
+  color: #e0f3a9;
+  box-shadow: 0 0 0 4px rgba(200, 239, 105, 0.055);
+}
+
+.di-career-milestone-champion .di-career-milestone-card {
+  border-color: #536342;
+  background:
+    radial-gradient(
+      ellipse at 100% 0%,
+      rgba(200, 239, 105, 0.09),
+      transparent 55%
+    ),
+    #1d261d;
+}
+
+/* States */
+
+.di-career-state {
+  display: flex;
+  min-height: 145px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 22px;
+  border: 1px dashed #394339;
+  border-radius: 9px;
+  color: #93a08f;
+  text-align: center;
+}
+
+.di-career-state > svg {
+  color: #a9c775;
+}
+
+.di-career-state > strong {
+  color: #e5ebdf;
+  font-size: 12px;
+}
+
+.di-career-state > span {
+  max-width: 480px;
+  color: #8f9a8c;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.di-career-state-error > svg {
+  color: #d6a477;
+}
+
+.di-career-state > button {
+  margin-top: 4px;
+  padding: 7px 12px;
+  border: 1px solid #46543d;
+  border-radius: 6px;
+  background: #212a20;
+  color: #d4e8b5;
+  font: inherit;
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.di-career-state > button:hover {
+  border-color: #92ac5f;
+}
+
+/* Attribution */
+
+.di-career-attribution {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 5px;
+  color: #899586;
+  font-size: 9px;
+  line-height: 1.55;
+}
+
+.di-career-attribution svg {
+  flex-shrink: 0;
+  color: #a9c775;
+}
+
+/* Responsive */
+
+@media (max-width: 760px) {
+  .di-career-section {
+    padding-right: 22px;
+    padding-left: 22px;
+  }
+
+  .di-career-milestone-details {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  .di-career-section {
+    padding: 18px;
+  }
+
+  .di-career-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .di-career-milestone {
+    grid-template-columns: 29px minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .di-career-milestone-node {
+    width: 28px;
+    height: 28px;
+  }
+
+  .di-career-milestone-line {
+    top: 28px;
+  }
+
+  .di-career-milestone-card {
+    padding: 12px;
+  }
+
+  .di-career-milestone-card-top {
+    flex-direction: column;
+  }
+
+  .di-career-milestone-details {
+    gap: 11px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .di-career-section *,
+  .di-career-section *::before,
+  .di-career-section *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
