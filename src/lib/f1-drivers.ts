@@ -1,4 +1,3 @@
-
 import { invoke } from "@tauri-apps/api/core";
 
 import type {
@@ -12,12 +11,14 @@ import type {
   DriverEventPerformance
 } from "../types/f1-driver-performance";
 
+import type {
+  DriverTeammateBattles
+} from "../types/f1-driver-teammate-battles";
+
 export function listF1DbDrivers(
   request: DriverListRequest
 ): Promise<DriverPage> {
-  return invoke<DriverPage>("list_f1db_drivers", {
-    request
-  });
+  return invoke<DriverPage>("list_f1db_drivers", { request });
 }
 
 export function getF1DbDriverFilterOptions(): Promise<DriverFilterOptions> {
@@ -25,9 +26,7 @@ export function getF1DbDriverFilterOptions(): Promise<DriverFilterOptions> {
 }
 
 export function getF1DbDriver(driverId: string): Promise<DriverProfile> {
-  return invoke<DriverProfile>("get_f1db_driver", {
-    driverId
-  });
+  return invoke<DriverProfile>("get_f1db_driver", { driverId });
 }
 
 export function getF1DbDriverEventPerformance(
@@ -35,6 +34,15 @@ export function getF1DbDriverEventPerformance(
 ): Promise<DriverEventPerformance> {
   return invoke<DriverEventPerformance>(
     "get_f1db_driver_event_performance",
+    { driverId }
+  );
+}
+
+export function getF1DbDriverTeammateBattles(
+  driverId: string
+): Promise<DriverTeammateBattles> {
+  return invoke<DriverTeammateBattles>(
+    "get_f1db_driver_teammate_battles",
     { driverId }
   );
 }

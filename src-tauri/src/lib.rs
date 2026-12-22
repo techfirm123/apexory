@@ -1,5 +1,6 @@
 mod f1_championship_explorer;
 mod f1_driver_performance;
+mod f1_driver_teammate_battles;
 mod f1_library;
 mod f1_race_explorer;
 mod f1_race_intelligence;
@@ -182,7 +183,6 @@ pub fn run() {
 
             std::fs::create_dir_all(&app_data_directory)?;
 
-            // Existing application database.
             let database_path = app_data_directory.join("apexory.sqlite3");
 
             let mut connection = Connection::open(&database_path)?;
@@ -195,8 +195,6 @@ pub fn run() {
                 path: database_path,
             });
 
-            // Separate F1 library database.
-            // Its initialization failure must not prevent Apexory from launching.
             let f1_library_path = app_data_directory.join("f1-library.sqlite3");
 
             app.manage(F1LibraryState::open(f1_library_path));
@@ -208,21 +206,17 @@ pub fn run() {
             f1_library::get_f1_library_status,
             f1_library::import_f1db,
             f1db_release::get_latest_f1db_release,
-            // Championship Explorer commands.
             f1_championship_explorer::get_f1_championship_seasons,
             f1_championship_explorer::get_f1_championship_season,
-            // Race Explorer commands.
             f1_race_explorer::get_f1_race_seasons,
             f1_race_explorer::get_f1_race_season,
             f1_race_explorer::get_f1_race_detail,
-            // Race Weekend Intelligence commands.
             f1_race_intelligence::get_f1_race_intelligence,
-            // Driver Explorer commands.
             f1_library::driver_explorer::list_f1db_drivers,
             f1_library::driver_explorer::get_f1db_driver_filter_options,
             f1_library::driver_explorer::get_f1db_driver,
             f1_driver_performance::get_f1db_driver_event_performance,
-            // Constructor Explorer commands.
+            f1_driver_teammate_battles::get_f1db_driver_teammate_battles,
             f1_library::constructor_explorer::list_f1db_constructors,
             f1_library::constructor_explorer::get_f1db_constructor_filter_options,
             f1_library::constructor_explorer::get_f1db_constructor
@@ -262,7 +256,6 @@ mod tests {
             Connection::open_in_memory().expect("In-memory SQLite database should open");
 
         initialize_schema(&mut connection).expect("First initialization should succeed");
-
         initialize_schema(&mut connection).expect("Second initialization should succeed");
 
         let migration_count: i64 = connection
@@ -282,7 +275,7 @@ mod tests {
     #[test]
     fn workspace_preferences_table_exists() {
         let mut connection =
-            Connection::open_in_memory().expect("In-memory SQLite database should open");
+            Connection::open_in_memory().expect("Database initialization should succeed");
 
         initialize_schema(&mut connection).expect("Database initialization should succeed");
 
@@ -305,7 +298,7 @@ mod tests {
     #[test]
     fn app_metadata_table_exists() {
         let mut connection =
-            Connection::open_in_memory().expect("In-memory SQLite database should open");
+            Connection::open_in_memory().expect("Database initialization should succeed");
 
         initialize_schema(&mut connection).expect("Database initialization should succeed");
 
