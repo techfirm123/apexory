@@ -1,4 +1,3 @@
-
 import { Fragment, useEffect, useMemo, useState } from "react";
 import {
   Activity,
@@ -23,6 +22,7 @@ import type {
 import F1DriverCareerMilestones from "./F1DriverCareerMilestones";
 import F1DriverConstructorEras from "./F1DriverConstructorEras";
 import F1DriverSeasonPerformance from "./F1DriverSeasonPerformance";
+import F1DriverConsistency from "./F1DriverConsistency";
 import F1DriverTeammateBattles from "./F1DriverTeammateBattles";
 
 import "../di-driver-career-milestones.css";
@@ -291,6 +291,8 @@ export default function F1DriverEventPerformance({
       <F1DriverCareerMilestones driverId={driverId} />
 
       <F1DriverSeasonPerformance driverId={driverId} />
+
+      <F1DriverConsistency driverId={driverId} />
 
       {loading && (
         <section className="di-performance-section">

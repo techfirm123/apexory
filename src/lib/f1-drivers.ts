@@ -1,4 +1,3 @@
-
 import { invoke } from "@tauri-apps/api/core";
 
 import type {
@@ -23,6 +22,10 @@ import type {
 import type {
   DriverCareerInsights
 } from "../types/f1-driver-career-insights";
+
+import type {
+  DriverConsistency
+} from "../types/f1-driver-consistency";
 
 export function listF1DbDrivers(
   request: DriverListRequest
@@ -70,6 +73,15 @@ export function getF1DbDriverCareerInsights(
 ): Promise<DriverCareerInsights> {
   return invoke<DriverCareerInsights>(
     "get_f1db_driver_career_insights",
+    { driverId }
+  );
+}
+
+export function getF1DbDriverConsistency(
+  driverId: string
+): Promise<DriverConsistency> {
+  return invoke<DriverConsistency>(
+    "get_f1db_driver_consistency",
     { driverId }
   );
 }
