@@ -6,25 +6,17 @@ import {
   useState
 } from "react";
 
-import type { ReactNode } from "react";
-
 import {
   Activity,
   ArrowRight,
-  ArrowUpRight,
   BrainCircuit,
-  CheckCircle2,
   ChevronRight,
-  CircleAlert,
   Database,
   Flag,
   FlaskConical,
-  Gauge,
-  HardDrive,
   History,
   LayoutDashboard,
   LoaderCircle,
-  LockKeyhole,
   PanelLeftClose,
   PanelLeftOpen,
   RefreshCw,
@@ -39,6 +31,7 @@ import {
 import { useRuntimeStatus } from "./hooks/use-runtime-status";
 import F1DbReleaseDiscovery from "./components/F1DbReleaseDiscovery";
 import F1HistoricalUniverse from "./components/F1HistoricalUniverse";
+import DiscoveryHome from "./components/DiscoveryHome";
 import type { RuntimeStatusState } from "./types/runtime";
 
 // ============================================================
@@ -145,88 +138,6 @@ const navigationGroups: {
     ids: ["ai-race-analyst"]
   }
 ];
-
-const universeNodes = [
-  {
-    moduleId: "race-intelligence",
-    category: "ANALYSE",
-    title: "Race Intelligence",
-    detail: "Laps · pace · telemetry",
-    position: "top-left",
-    icon: Activity
-  },
-  {
-    moduleId: "driver-team-analytics",
-    category: "COMPARE",
-    title: "Drivers & teams",
-    detail: "Performance · trends",
-    position: "top-right",
-    icon: Users
-  },
-  {
-    moduleId: "race-centre",
-    category: "FOLLOW",
-    title: "Race Centre",
-    detail: "Events · circuits",
-    position: "middle-left",
-    icon: Flag
-  },
-  {
-    moduleId: "historical-universe",
-    category: "DISCOVER",
-    title: "F1 history",
-    detail: "Seasons · milestones",
-    position: "middle-right",
-    icon: History
-  },
-  {
-    moduleId: "strategy-lab",
-    category: "EXPERIMENT",
-    title: "Strategy Lab",
-    detail: "Tyres · pit windows",
-    position: "bottom-left",
-    icon: FlaskConical
-  },
-  {
-    moduleId: "team-principal",
-    category: "CREATE",
-    title: "Team Principal",
-    detail: "Build · develop · race",
-    position: "bottom-right",
-    icon: Trophy
-  }
-] as const;
-
-const investigationPrompts = [
-  {
-    moduleId: "race-intelligence",
-    eyebrow: "RACE ANALYSIS",
-    title: "What changed the race pace?",
-    description: "Trace the story through sessions, laps and telemetry.",
-    icon: Activity
-  },
-  {
-    moduleId: "driver-team-analytics",
-    eyebrow: "PERFORMANCE",
-    title: "Where is a driver finding time?",
-    description: "Explore pace, consistency and team comparisons.",
-    icon: Users
-  },
-  {
-    moduleId: "strategy-lab",
-    eyebrow: "RACE STRATEGY",
-    title: "How could a different stop change the race?",
-    description: "Experiment with tyre choices and pit windows.",
-    icon: FlaskConical
-  },
-  {
-    moduleId: "historical-universe",
-    eyebrow: "F1 HISTORY",
-    title: "How has the sport evolved?",
-    description: "Explore eras, circuits, constructors and milestones.",
-    icon: History
-  }
-] as const;
 
 // ============================================================
 // SHARED UTILITIES
@@ -512,355 +423,19 @@ function Topbar({
 }
 
 // ============================================================
-// RUNTIME HEALTH
+// DISCOVERY HOME
 // ============================================================
-
-function RuntimeRow({
-  icon,
-  label,
-  value,
-  detail,
-  tone
-}: {
-  icon: ReactNode;
-  label: string;
-  value: string;
-  detail: string;
-  tone: StatusTone;
-}) {
-  return (
-    <div className="runtime-row">
-      <div className="runtime-row-icon">{icon}</div>
-      <div className="runtime-row-copy">
-        <strong>{label}</strong>
-        <span>{detail}</span>
-      </div>
-      <div className={`runtime-row-value runtime-value-${tone}`}>
-        <StatusIndicator tone={tone} />
-        <span>{value}</span>
-      </div>
-    </div>
-  );
-}
 
 type RuntimeProps = {
   state: RuntimeStatusState;
   refresh: () => Promise<void>;
 };
 
-function RuntimePanel({
-  state,
-  refresh
-}: RuntimeProps) {
-  const checking = state.status === "checking";
-  const ready = state.status === "ready";
-  const failed = state.status === "error";
-
-  return (
-    <section className="runtime-panel" aria-labelledby="workspace-health-title">
-      <div className="panel-header">
-        <div>
-          <span className="panel-eyebrow">SYSTEM OVERVIEW</span>
-          <h2 id="workspace-health-title">Workspace health</h2>
-        </div>
-
-        <button
-          type="button"
-          className="subtle-icon-button"
-          onClick={() => void refresh()}
-          title="Refresh workspace health"
-          aria-label="Refresh workspace health"
-        >
-          <RefreshCw
-            size={15}
-            className={checking ? "spinning-icon" : ""}
-          />
-        </button>
-      </div>
-
-      <RuntimeRow
-        icon={<Gauge size={16} />}
-        label="Desktop runtime"
-        detail="Native application environment"
-        value={ready ? "Connected" : checking ? "Checking" : "Unavailable"}
-        tone={ready ? "success" : failed ? "warning" : "neutral"}
-      />
-
-      <RuntimeRow
-        icon={<Database size={16} />}
-        label="Local database"
-        detail={ready ? `Schema version ${state.data.schemaVersion}` : "SQLite workspace"}
-        value={ready ? "Ready" : checking ? "Checking" : "Unavailable"}
-        tone={ready ? "success" : failed ? "warning" : "neutral"}
-      />
-
-      <RuntimeRow
-        icon={<HardDrive size={16} />}
-        label="F1 data library"
-        detail="Historical data has not been imported"
-        value="Not imported"
-        tone="neutral"
-      />
-
-      <RuntimeRow
-        icon={<BrainCircuit size={16} />}
-        label="AI provider"
-        detail="Local or cloud model not configured"
-        value="Not configured"
-        tone="neutral"
-      />
-
-      {failed && (
-        <div className="runtime-error" role="alert">
-          <CircleAlert size={15} />
-          <span>{state.message}</span>
-        </div>
-      )}
-
-      {ready && (
-        <div className="database-footnote">
-          <span>LOCAL DATABASE SIZE</span>
-          <strong>{formatBytes(state.data.databaseSizeBytes)}</strong>
-        </div>
-      )}
-    </section>
-  );
-}
-
-// ============================================================
-// COMMAND CENTRE — CONNECTED F1 EXPLORATION WORKSPACE
-// ============================================================
-
-type CommandCentreProps = RuntimeProps & {
-  onNavigate: (id: ModuleId) => void;
-};
-
 function CommandCentre({
   state,
-  refresh,
   onNavigate
-}: CommandCentreProps) {
-  return (
-    <div className="page-content command-centre-page">
-      <section className="command-intro">
-        <div className="command-intro-copy">
-          <div className="page-eyebrow">
-            <span className="eyebrow-line" />
-            YOUR PERSONAL F1 WORKSPACE
-          </div>
-
-          <h1>
-            The sport, <span>connected.</span>
-          </h1>
-
-          <p>
-            Move between racing, engineering, performance and history.
-            Follow your curiosity and explore Formula 1 from every angle.
-          </p>
-        </div>
-
-        <div className="command-intro-meta">
-          <span className="command-local-dot" />
-          <span>LOCAL-FIRST WORKSPACE</span>
-        </div>
-      </section>
-
-      <div className="command-overview-grid">
-        <section className="universe-panel" aria-labelledby="universe-title">
-          <div className="universe-panel-heading">
-            <div>
-              <span className="panel-eyebrow">EXPLORE THE SPORT</span>
-              <h2 id="universe-title">One sport. Many connected stories.</h2>
-              <p>Select a domain to open its dedicated workspace.</p>
-            </div>
-
-            <span className="universe-panel-tag">
-              <span />
-              INTERACTIVE MAP
-            </span>
-          </div>
-
-          <div className="universe-map" role="group" aria-label="Interactive map of Formula 1 exploration areas">
-            <svg
-              className="universe-connectors"
-              viewBox="0 0 1000 365"
-              preserveAspectRatio="none"
-              aria-hidden="true"
-            >
-              <defs>
-                <linearGradient id="universe-line" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0%" stopColor="#c8ef69" stopOpacity="0.1" />
-                  <stop offset="50%" stopColor="#c8ef69" stopOpacity="0.48" />
-                  <stop offset="100%" stopColor="#8ebd91" stopOpacity="0.12" />
-                </linearGradient>
-              </defs>
-              <g fill="none" stroke="url(#universe-line)" strokeWidth="1.5" strokeDasharray="5 8">
-                <path d="M500 182 L220 52" />
-                <path d="M500 182 L780 52" />
-                <path d="M500 182 L125 182" />
-                <path d="M500 182 L875 182" />
-                <path d="M500 182 L220 313" />
-                <path d="M500 182 L780 313" />
-              </g>
-              <g fill="#c8ef69">
-                <circle cx="500" cy="182" r="4" />
-                <circle cx="220" cy="52" r="3" />
-                <circle cx="780" cy="52" r="3" />
-                <circle cx="125" cy="182" r="3" />
-                <circle cx="875" cy="182" r="3" />
-                <circle cx="220" cy="313" r="3" />
-                <circle cx="780" cy="313" r="3" />
-              </g>
-            </svg>
-
-            <div className="universe-core" aria-hidden="true">
-              <div className="universe-core-orbit universe-core-orbit-one" />
-              <div className="universe-core-orbit universe-core-orbit-two" />
-              <div className="universe-core-mark">F1</div>
-              <span>THE SPORT</span>
-            </div>
-
-            {universeNodes.map((node) => {
-              const Icon = node.icon;
-
-              return (
-                <button
-                  key={node.moduleId}
-                  type="button"
-                  className={`universe-node universe-node-${node.position}`}
-                  onClick={() => onNavigate(node.moduleId)}
-                  aria-label={`Open ${node.title}: ${node.detail}`}
-                >
-                  <span className="universe-node-icon">
-                    <Icon size={17} strokeWidth={1.8} />
-                  </span>
-                  <span className="universe-node-copy">
-                    <span className="universe-node-category">{node.category}</span>
-                    <strong>{node.title}</strong>
-                    <small>{node.detail}</small>
-                  </span>
-                  <ArrowUpRight className="universe-node-arrow" size={14} />
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="universe-panel-footer">
-            <span>Choose a lens. Follow the connections.</span>
-            <span>06 EXPLORATION DOMAINS</span>
-          </div>
-        </section>
-
-        <aside className="command-side-column">
-          <RuntimePanel state={state} refresh={refresh} />
-
-          <section className="local-first-card">
-            <div className="local-first-card-icon">
-              <LockKeyhole size={18} />
-            </div>
-            <div className="local-first-card-copy">
-              <span className="panel-eyebrow">YOUR WORKSPACE, YOURS</span>
-              <h3>Local by design.</h3>
-              <p>
-                Your Apexory workspace lives on your device. F1 data sources
-                and AI providers will be added deliberately, with their status
-                made clear.
-              </p>
-            </div>
-            <span className="local-first-card-mark" aria-hidden="true">
-              <CheckCircle2 size={15} />
-            </span>
-          </section>
-        </aside>
-      </div>
-
-      <section className="investigation-section" aria-labelledby="investigation-title">
-        <div className="investigation-heading">
-          <div>
-            <span className="panel-eyebrow">FOLLOW YOUR CURIOSITY</span>
-            <h2 id="investigation-title">Start with a question.</h2>
-            <p>Choose a direction. Apexory will give each investigation its own workspace.</p>
-          </div>
-          <span className="investigation-heading-note">YOUR NEXT DISCOVERY</span>
-        </div>
-
-        <div className="investigation-grid">
-          {investigationPrompts.map((prompt, index) => {
-            const Icon = prompt.icon;
-
-            return (
-              <button
-                type="button"
-                className="investigation-card"
-                key={prompt.moduleId}
-                onClick={() => onNavigate(prompt.moduleId)}
-              >
-                <span className="investigation-card-top">
-                  <span className="investigation-card-icon">
-                    <Icon size={18} strokeWidth={1.8} />
-                  </span>
-                  <span className="investigation-card-index">
-                    {String(index + 1).padStart(2, "0")}
-                  </span>
-                </span>
-
-                <span className="investigation-card-copy">
-                  <span className="investigation-card-eyebrow">{prompt.eyebrow}</span>
-                  <strong>{prompt.title}</strong>
-                  <small>{prompt.description}</small>
-                </span>
-
-                <span className="investigation-card-action">
-                  OPEN WORKSPACE
-                  <ArrowUpRight size={14} />
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </section>
-
-      <section className="analyst-entry-card">
-        <div className="analyst-entry-visual" aria-hidden="true">
-          <div className="analyst-entry-orbit analyst-entry-orbit-one" />
-          <div className="analyst-entry-orbit analyst-entry-orbit-two" />
-          <div className="analyst-entry-visual-core">
-            <BrainCircuit size={23} />
-          </div>
-        </div>
-
-        <div className="analyst-entry-copy">
-          <span className="panel-eyebrow">APEXORY INTELLIGENCE</span>
-          <h2>Bring a question to the pit wall.</h2>
-          <p>
-            The AI Race Analyst will become your research companion for F1
-            concepts, race analysis and strategy exploration. Provider setup
-            is not yet configured.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          className="secondary-action analyst-entry-action"
-          onClick={() => onNavigate("ai-race-analyst")}
-        >
-          Explore AI Race Analyst
-          <ArrowRight size={15} />
-        </button>
-      </section>
-
-      <div className="command-data-note">
-        <Database size={15} />
-        <p>
-          <strong>Data integrity matters.</strong> Championship figures,
-          schedules, results and telemetry will appear only when a supported
-          source has been connected and its data imported. No live or historical
-          figures are being simulated in this workspace.
-        </p>
-        <span>AWAITING F1 DATA</span>
-      </div>
-    </div>
-  );
+}: RuntimeProps & { onNavigate: (id: ModuleId) => void }) {
+  return <DiscoveryHome state={state} onNavigate={onNavigate} />;
 }
 
 // ============================================================
@@ -874,12 +449,11 @@ function ModuleView({
   module: (typeof modules)[number];
   onReturn: () => void;
 }) {
-    if (module.id === "historical-universe") {
+  if (module.id === "historical-universe") {
     return <F1HistoricalUniverse onReturn={onReturn} />;
   }
 
   const Icon = module.icon;
-
 
   return (
     <div className="page-content module-view">
