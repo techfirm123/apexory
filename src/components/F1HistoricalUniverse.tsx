@@ -860,7 +860,7 @@ export default function F1HistoricalUniverse({
             onClick={onReturn}
           >
             <ArrowLeft size={14} />
-            COMMAND CENTRE
+            EXPLORE
           </button>
 
           <div className="page-eyebrow">
