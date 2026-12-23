@@ -97,23 +97,51 @@ export default function F1ExploreHome({
   const [raceContext, setRaceContext] =
     useState<RaceExplorerContext>(initialRaceContext);
 
+  const [selectedDriverId, setSelectedDriverId] =
+    useState<string | null>(null);
+
+  const [selectedConstructorId, setSelectedConstructorId] =
+    useState<string | null>(null);
+
   function returnToExplore() {
     setDestination("home");
+    setSelectedDriverId(null);
+    setSelectedConstructorId(null);
   }
 
   function openDestination(nextDestination: ExploreDestination) {
+    setSelectedDriverId(null);
+    setSelectedConstructorId(null);
     setDestination(nextDestination);
   }
 
+  function openDriver(driverId: string) {
+    setSelectedDriverId(driverId);
+    setSelectedConstructorId(null);
+    setDestination("drivers");
+  }
+
+  function openConstructor(constructorId: string) {
+    setSelectedConstructorId(constructorId);
+    setSelectedDriverId(null);
+    setDestination("constructors");
+  }
+
   if (destination === "drivers") {
-    return <F1HistoricalUniverse onReturn={returnToExplore} />;
+    return (
+      <F1HistoricalUniverse
+        initialDriverId={selectedDriverId}
+        onReturn={returnToExplore}
+      />
+    );
   }
 
   if (destination === "constructors") {
     return (
       <F1ConstructorExplorer
+        initialConstructorId={selectedConstructorId}
         onReturn={returnToExplore}
-        onOpenDriver={() => openDestination("drivers")}
+        onOpenDriver={openDriver}
       />
     );
   }
@@ -122,8 +150,8 @@ export default function F1ExploreHome({
     return (
       <F1ChampionshipExplorer
         onReturn={returnToExplore}
-        onOpenDriver={() => openDestination("drivers")}
-        onOpenConstructor={() => openDestination("constructors")}
+        onOpenDriver={openDriver}
+        onOpenConstructor={openConstructor}
       />
     );
   }
@@ -136,8 +164,8 @@ export default function F1ExploreHome({
         initialView={raceContext.activeView}
         onContextChange={setRaceContext}
         onReturn={returnToExplore}
-        onOpenDriver={() => openDestination("drivers")}
-        onOpenConstructor={() => openDestination("constructors")}
+        onOpenDriver={openDriver}
+        onOpenConstructor={openConstructor}
       />
     );
   }

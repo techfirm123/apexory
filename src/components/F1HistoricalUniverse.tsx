@@ -433,9 +433,11 @@ function DriverProfileDialog({
 }
 
 export default function F1HistoricalUniverse({
-  onReturn
+  onReturn,
+  initialDriverId = null
 }: {
   onReturn: () => void;
+  initialDriverId?: string | null;
 }) {
   const [filterOptions, setFilterOptions] =
     useState<DriverFilterOptions | null>(null);
@@ -455,7 +457,7 @@ export default function F1HistoricalUniverse({
   const [reloadVersion, setReloadVersion] = useState(0);
 
   const [selectedDriverId, setSelectedDriverId] =
-    useState<string | null>(null);
+  useState<string | null>(initialDriverId);
 
   const [showConstructors, setShowConstructors] = useState(false);
   const [initialConstructorId, setInitialConstructorId] =
