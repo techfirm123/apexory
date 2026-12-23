@@ -7,6 +7,7 @@ import "./styles.css";
 import "./apexory-design.css";
 import "./command-centre.css";
 import "./apexory-experience-tokens.css";
+import "./discovery-home.css";
 
 const rootElement = document.getElementById("root");
 
