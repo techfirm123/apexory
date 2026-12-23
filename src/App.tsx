@@ -35,15 +35,15 @@ import DiscoveryHome from "./components/DiscoveryHome";
 import type { RuntimeStatusState } from "./types/runtime";
 
 // ============================================================
-// MODULE DEFINITIONS
+// EXPERIENCE DEFINITIONS
 // ============================================================
 
 const modules = [
   {
     id: "command-centre",
-    title: "Command Centre",
-    eyebrow: "YOUR WORKSPACE",
-    description: "Your personal overview of Formula 1.",
+    title: "Discover",
+    eyebrow: "DISCOVER THE SPORT",
+    description: "Discover stories, eras and defining moments in Formula 1.",
     icon: LayoutDashboard,
     stage: "Foundation"
   },
@@ -57,9 +57,9 @@ const modules = [
   },
   {
     id: "driver-team-analytics",
-    title: "Driver & Team Analytics",
-    eyebrow: "PERFORMANCE LAB",
-    description: "Driver performance, constructor trends and comparisons.",
+    title: "Laboratory",
+    eyebrow: "ANALYSIS & EXPERIMENTATION",
+    description: "Investigate performance, compare drivers and explore race strategy.",
     icon: Users,
     stage: "Planned"
   },
@@ -89,15 +89,15 @@ const modules = [
   },
   {
     id: "historical-universe",
-    title: "F1 Historical Universe",
-    eyebrow: "THE ARCHIVE",
+    title: "Explore",
+    eyebrow: "THE F1 ARCHIVE",
     description: "Explore drivers, constructors, circuits and championships.",
     icon: History,
-    stage: "Planned"
+    stage: "Foundation"
   },
   {
     id: "ai-race-analyst",
-    title: "AI Race Analyst",
+    title: "Intelligence",
     eyebrow: "APEXORY INTELLIGENCE",
     description: "F1 research, explanations, analytics and simulation assistance.",
     icon: BrainCircuit,
@@ -109,33 +109,24 @@ type ModuleId = (typeof modules)[number]["id"];
 
 type ActiveModule = ModuleId | "settings";
 
+// User-facing navigation is intentionally separate from the
+// internal capability/module definitions above.
+
+const primaryExperienceIds: ModuleId[] = [
+  "command-centre",
+  "historical-universe",
+  "race-centre",
+  "driver-team-analytics",
+  "ai-race-analyst"
+];
+
 const navigationGroups: {
   title: string;
   ids: ModuleId[];
 }[] = [
   {
-    title: "WORKSPACE",
-    ids: [
-      "command-centre",
-      "race-intelligence",
-      "driver-team-analytics",
-      "race-centre"
-    ]
-  },
-  {
-    title: "EXPERIMENT",
-    ids: [
-      "strategy-lab",
-      "team-principal"
-    ]
-  },
-  {
-    title: "EXPLORE",
-    ids: ["historical-universe"]
-  },
-  {
-    title: "INTELLIGENCE",
-    ids: ["ai-race-analyst"]
+    title: "EXPERIENCES",
+    ids: primaryExperienceIds
   }
 ];
 
@@ -479,7 +470,7 @@ function ModuleView({
         </div>
         <span className="coming-eyebrow">THE APEXORY EXPERIENCE</span>
         <h2>
-          This workspace is
+          This experience is
           <br />
           <span>being prepared.</span>
         </h2>
@@ -489,7 +480,7 @@ function ModuleView({
           foundations are completed.
         </p>
         <button type="button" className="primary-action" onClick={onReturn}>
-          Return to Command Centre
+          Return to Discover
           <ArrowRight size={16} />
         </button>
       </section>
@@ -601,19 +592,23 @@ function CommandPalette({
 }: CommandPaletteProps) {
   const [query, setQuery] = useState("");
 
+  const experienceModules = modules.filter((module) =>
+    primaryExperienceIds.includes(module.id)
+  );
+
   const filteredModules = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
 
     if (!normalizedQuery) {
-      return modules;
+      return experienceModules;
     }
 
-    return modules.filter((module) => (
+    return experienceModules.filter((module) => (
       module.title.toLowerCase().includes(normalizedQuery) ||
       module.description.toLowerCase().includes(normalizedQuery) ||
       module.eyebrow.toLowerCase().includes(normalizedQuery)
     ));
-  }, [query]);
+  }, [experienceModules, query]);
 
   return (
     <div
@@ -635,10 +630,10 @@ function CommandPalette({
           <input
             autoFocus
             type="text"
-            placeholder="Find a workspace or experience..."
+            placeholder="Find an Apexory experience..."
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            aria-label="Search application modules"
+            aria-label="Search Apexory experiences"
           />
           <button
             type="button"
@@ -652,13 +647,13 @@ function CommandPalette({
 
         <div className="palette-results">
           <div className="palette-results-heading">
-            WORKSPACES
+            EXPERIENCES
             <span>{filteredModules.length} RESULTS</span>
           </div>
 
           {filteredModules.length === 0 ? (
             <div className="palette-empty">
-              No matching Apexory workspace was found.
+              No matching Apexory experience was found.
             </div>
           ) : (
             filteredModules.map((module) => {
@@ -686,7 +681,7 @@ function CommandPalette({
         </div>
 
         <div className="palette-footer">
-          <span><kbd>↵</kbd> Select a workspace</span>
+          <span><kbd>↵</kbd> Select an experience</span>
           <span><kbd>ESC</kbd> Close</span>
         </div>
       </section>
@@ -747,7 +742,7 @@ export default function App() {
 
   const pageTitle = activeModule === "settings"
     ? "Application Settings"
-    : activeModuleDefinition?.title ?? "Command Centre";
+    : activeModuleDefinition?.title ?? "Discover";
 
   const navigate = useCallback((id: ModuleId) => {
     setActiveModule(id);
@@ -775,12 +770,12 @@ export default function App() {
         return;
       }
 
-      if (modifierPressed && /^[1-8]$/.test(event.key)) {
+      if (modifierPressed && /^[1-5]$/.test(event.key)) {
         event.preventDefault();
-        const selectedModule = modules[Number(event.key) - 1];
+        const selectedModuleId = primaryExperienceIds[Number(event.key) - 1];
 
-        if (selectedModule) {
-          navigate(selectedModule.id);
+        if (selectedModuleId) {
+          navigate(selectedModuleId);
         }
 
         return;
