@@ -1,11 +1,25 @@
 
+/* ============================================================
+   DRIVER INTELLIGENCE WORKSPACE
+   Persistent navigation across the complete driver profile.
+   ============================================================ */
+
+/*
+ * Important:
+ * Remove the intermediate layout box so the sticky navigation
+ * participates directly in the driver's scroll container:
+ * .driver-profile-content
+ *
+ * This allows the navigation to remain sticky even after the
+ * intelligence content ends and the legacy career tables follow.
+ */
 .di-workspace {
-  margin: 24px 0;
+  display: contents;
   min-width: 0;
 }
 
 .di-workspace-heading {
-  margin-bottom: 15px;
+  margin: 24px 0 15px;
 }
 
 .di-workspace-heading h3 {
@@ -21,15 +35,31 @@
   font-size: 12px;
 }
 
+/* Persistent navigation across the complete profile scroll area. */
 .di-workspace-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+
   display: flex;
   gap: 5px;
   overflow-x: auto;
-  padding: 5px;
-  border: 1px solid rgba(150, 170, 155, 0.14);
+  padding: 6px;
+
+  border: 1px solid rgba(150, 170, 155, 0.2);
   border-radius: 11px;
-  background: rgba(0, 0, 0, 0.17);
+
+  background: rgba(21, 28, 23, 0.98);
+
+  box-shadow:
+    0 8px 20px rgba(0, 0, 0, 0.22),
+    0 1px 0 rgba(190, 255, 110, 0.04);
+
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+
   scrollbar-width: thin;
+  scrollbar-color: rgba(160, 185, 125, 0.3) transparent;
 }
 
 .di-workspace-tab {
@@ -40,14 +70,18 @@
   justify-content: center;
   gap: 8px;
   padding: 0 13px;
+
   border: 1px solid transparent;
   border-radius: 8px;
+
   background: transparent;
   color: #9ba99e;
+
   cursor: pointer;
   font: inherit;
   font-size: 11px;
   font-weight: 650;
+
   transition:
     background 150ms ease,
     color 150ms ease,
