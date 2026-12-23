@@ -37,10 +37,19 @@ import "../di-driver-constructor-eras.css";
 import "../f1-driver-career-highlights.css";
 import "../f1-driver-intelligence-workspace.css";
 
+import type {
+  DriverSeason,
+  DriverTeamSeason
+} from "../types/f1-drivers";
+
+import F1DriverCareerArchive from "./F1DriverCareerArchive";
+
 interface Props {
   driverId: string;
+  teamHistory: DriverTeamSeason[];
+  seasons: DriverSeason[];
+  onOpenConstructor: (constructorId: string) => void;
 }
-
 type DriverTab =
   | "overview"
   | "career"
@@ -265,7 +274,9 @@ function EventDetails({
 
 function EventPerformancePanel({
   driverId
-}: Props) {
+}: {
+  driverId: string;
+}) {
   const [data, setData] = useState<DriverEventPerformance | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -579,7 +590,10 @@ function EventPerformancePanel({
 }
 
 export default function F1DriverEventPerformance({
-  driverId
+  driverId,
+  teamHistory,
+  seasons,
+  onOpenConstructor
 }: Props) {
   const [activeTab, setActiveTab] = useState<DriverTab>("overview");
 
@@ -635,11 +649,17 @@ export default function F1DriverEventPerformance({
         )}
 
         {activeTab === "career" && (
-          <div className="di-workspace-panel">
-            <F1DriverConstructorEras driverId={driverId} />
-            <F1DriverSeasonPerformance driverId={driverId} />
-          </div>
-        )}
+  <div className="di-workspace-panel">
+    <F1DriverConstructorEras driverId={driverId} />
+    <F1DriverSeasonPerformance driverId={driverId} />
+
+    <F1DriverCareerArchive
+      teamHistory={teamHistory}
+      seasons={seasons}
+      onOpenConstructor={onOpenConstructor}
+    />
+  </div>
+)}
 
         {activeTab === "performance" && (
           <div className="di-workspace-panel">

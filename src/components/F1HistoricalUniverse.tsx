@@ -107,16 +107,7 @@ function formatDate(value: string | null): string {
   }).format(date);
 }
 
-function getPositionLabel(
-  position: number | null,
-  positionText: string | null
-): string {
-  if (positionText) {
-    return positionText;
-  }
 
-  return position ? `P${position}` : "—";
-}
 
 function getSortDirection(sortBy: DriverSortBy): "asc" | "desc" {
   return sortBy === "name" ? "asc" : "desc";
@@ -415,142 +406,16 @@ function DriverProfileDialog({
 
             {/* Driver event performance intelligence */}
 
-            <F1DriverEventPerformance driverId={driverId} />
+            <F1DriverEventPerformance
+  driverId={driverId}
+  teamHistory={profile.teamHistory}
+  seasons={profile.seasons}
+  onOpenConstructor={onOpenConstructor}
+/>
 
-            {/* Constructor affiliations */}
 
-            <section className="driver-season-section">
-              <div className="driver-season-heading">
-                <div>
-                  <span className="driver-section-eyebrow">
-                    CONSTRUCTOR AFFILIATIONS
-                  </span>
-                  <h3>Team history</h3>
-                </div>
 
-                <span className="driver-season-count">
-                  {profile.teamHistory.length} AFFILIATIONS
-                </span>
-              </div>
 
-              {profile.teamHistory.length === 0 ? (
-                <div className="driver-empty-seasons">
-                  No constructor affiliations are recorded for this driver.
-                </div>
-              ) : (
-                <div className="driver-season-table-wrap">
-                  <table className="driver-season-table">
-                    <thead>
-                      <tr>
-                        <th>Season</th>
-                        <th>Constructor</th>
-                        <th>Role</th>
-                        <th>Rounds</th>
-                      </tr>
-                    </thead>
-
-                    <tbody>
-                      {profile.teamHistory.map((affiliation, index) => (
-                        <tr
-                          key={`${affiliation.year}-${affiliation.constructorId}-${index}`}
-                        >
-                          <td>
-                            <strong>{affiliation.year}</strong>
-                          </td>
-
-                          <td>
-                            <button
-                              type="button"
-                              className="driver-constructor-link"
-                              onClick={() => {
-                                onOpenConstructor(affiliation.constructorId);
-                              }}
-                            >
-                              {affiliation.constructorFullName}
-                              <ChevronRight size={13} />
-                            </button>
-                          </td>
-
-                          <td>{affiliation.role}</td>
-                          <td>{affiliation.rounds ?? "—"}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </section>
-
-            {/* Season-by-season career timeline */}
-
-            <section className="driver-season-section">
-              <div className="driver-season-heading">
-                <div>
-                  <span className="driver-section-eyebrow">
-                    CAREER TIMELINE
-                  </span>
-                  <h3>Season record</h3>
-                </div>
-
-                <span className="driver-season-count">
-                  {profile.seasons.length} SEASONS
-                </span>
-              </div>
-
-              {profile.seasons.length === 0 ? (
-                <div className="driver-empty-seasons">
-                  No season-level records are available for this driver.
-                </div>
-              ) : (
-                <div className="driver-season-table-wrap">
-                  <table className="driver-season-table">
-                    <thead>
-                      <tr>
-                        <th>Season</th>
-                        <th>Position</th>
-                        <th>Starts</th>
-                        <th>Wins</th>
-                        <th>Podiums</th>
-                        <th>Poles</th>
-                        <th>Points</th>
-                      </tr>
-                    </thead>
-
-                    <tbody>
-                      {profile.seasons.map((season) => (
-                        <tr key={season.year}>
-                          <td>
-                            <strong>{season.year}</strong>
-
-                            {season.championshipWon && (
-                              <span
-                                className="driver-season-champion"
-                                title="World Drivers' Champion"
-                              >
-                                <Trophy size={12} />
-                              </span>
-                            )}
-                          </td>
-
-                          <td>
-                            {getPositionLabel(
-                              season.championshipPosition,
-                              season.championshipPositionText
-                            )}
-                          </td>
-
-                          <td>{formatNumber(season.raceStarts)}</td>
-                          <td>{formatNumber(season.raceWins)}</td>
-                          <td>{formatNumber(season.podiums)}</td>
-                          <td>{formatNumber(season.polePositions)}</td>
-                          <td>{formatPoints(season.points)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </section>
 
             <div className="driver-profile-attribution">
               <ShieldCheck size={14} />
