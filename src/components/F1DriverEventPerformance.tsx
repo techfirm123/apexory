@@ -1,3 +1,4 @@
+
 import { Fragment, useEffect, useMemo, useState } from "react";
 import {
   Activity,
@@ -20,6 +21,7 @@ import type {
 } from "../types/f1-driver-performance";
 
 import F1DriverCareerMilestones from "./F1DriverCareerMilestones";
+import F1DriverCareerHighlights from "./F1DriverCareerHighlights";
 import F1DriverConstructorEras from "./F1DriverConstructorEras";
 import F1DriverSeasonPerformance from "./F1DriverSeasonPerformance";
 import F1DriverConsistency from "./F1DriverConsistency";
@@ -289,6 +291,8 @@ export default function F1DriverEventPerformance({
       <F1DriverConstructorEras driverId={driverId} />
 
       <F1DriverCareerMilestones driverId={driverId} />
+
+      <F1DriverCareerHighlights driverId={driverId} />
 
       <F1DriverSeasonPerformance driverId={driverId} />
 
