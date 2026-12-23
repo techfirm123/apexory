@@ -30,7 +30,7 @@ import {
 
 import { useRuntimeStatus } from "./hooks/use-runtime-status";
 import F1DbReleaseDiscovery from "./components/F1DbReleaseDiscovery";
-import F1HistoricalUniverse from "./components/F1HistoricalUniverse";
+import F1ExploreHome from "./components/F1ExploreHome";
 import DiscoveryHome from "./components/DiscoveryHome";
 import type { RuntimeStatusState } from "./types/runtime";
 
@@ -409,7 +409,7 @@ function ModuleView({
   onReturn: () => void;
 }) {
   if (module.id === "historical-universe") {
-    return <F1HistoricalUniverse onReturn={onReturn} />;
+    return <F1ExploreHome onReturn={onReturn} />;
   }
 
   const Icon = module.icon;
@@ -552,7 +552,6 @@ function CommandPalette({
 }: CommandPaletteProps) {
   const [query, setQuery] = useState("");
 
-  // Keep palette ordering identical to sidebar and keyboard shortcuts.
   const experienceModules = primaryExperienceIds
     .map((id) => modules.find((module) => module.id === id))
     .filter((module): module is (typeof modules)[number] => module !== undefined);
