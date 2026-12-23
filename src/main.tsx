@@ -6,6 +6,7 @@ import App from "./App";
 import "./styles.css";
 import "./apexory-design.css";
 import "./command-centre.css";
+import "./apexory-experience-tokens.css";
 
 const rootElement = document.getElementById("root");
 
