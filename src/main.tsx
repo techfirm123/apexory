@@ -8,6 +8,7 @@ import "./apexory-design.css";
 import "./command-centre.css";
 import "./apexory-experience-tokens.css";
 import "./discovery-home.css";
+import "./discovery-archive-home.css";
 
 const rootElement = document.getElementById("root");
 
