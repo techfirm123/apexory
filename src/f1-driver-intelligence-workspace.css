@@ -1,0 +1,122 @@
+
+.di-workspace {
+  margin: 24px 0;
+  min-width: 0;
+}
+
+.di-workspace-heading {
+  margin-bottom: 15px;
+}
+
+.di-workspace-heading h3 {
+  margin: 6px 0 4px;
+  color: var(--text-primary, #f2f5ef);
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.di-workspace-heading p {
+  margin: 0;
+  color: var(--text-secondary, #9aa89e);
+  font-size: 12px;
+}
+
+.di-workspace-tabs {
+  display: flex;
+  gap: 5px;
+  overflow-x: auto;
+  padding: 5px;
+  border: 1px solid rgba(150, 170, 155, 0.14);
+  border-radius: 11px;
+  background: rgba(0, 0, 0, 0.17);
+  scrollbar-width: thin;
+}
+
+.di-workspace-tab {
+  display: inline-flex;
+  min-height: 39px;
+  flex: 1 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 13px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: #9ba99e;
+  cursor: pointer;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 650;
+  transition:
+    background 150ms ease,
+    color 150ms ease,
+    border-color 150ms ease;
+}
+
+.di-workspace-tab:hover {
+  background: rgba(255, 255, 255, 0.04);
+  color: #e5eee3;
+}
+
+.di-workspace-tab.is-active {
+  border-color: rgba(190, 255, 110, 0.2);
+  background: rgba(190, 255, 110, 0.09);
+  color: #c9f68d;
+}
+
+.di-workspace-tab:focus-visible {
+  outline: 2px solid #c5fa73;
+  outline-offset: 2px;
+}
+
+.di-workspace-content {
+  min-width: 0;
+  padding-top: 16px;
+  animation: di-workspace-enter 180ms ease-out;
+}
+
+.di-workspace-panel {
+  min-width: 0;
+}
+
+.di-workspace-panel > :first-child {
+  margin-top: 0;
+}
+
+.di-workspace-panel > :last-child {
+  margin-bottom: 0;
+}
+
+@keyframes di-workspace-enter {
+  from {
+    opacity: 0.65;
+    transform: translateY(3px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 620px) {
+  .di-workspace-tabs {
+    justify-content: flex-start;
+  }
+
+  .di-workspace-tab {
+    flex: 0 0 auto;
+    padding: 0 11px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .di-workspace-content {
+    animation: none;
+  }
+
+  .di-workspace-tab {
+    transition: none;
+  }
+}
