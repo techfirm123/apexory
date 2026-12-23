@@ -1,4 +1,5 @@
 mod f1_championship_explorer;
+mod f1_driver_career_highlights;
 mod f1_driver_career_insights;
 mod f1_driver_consistency;
 mod f1_driver_performance;
@@ -223,6 +224,7 @@ pub fn run() {
             f1_driver_teammate_battles::get_f1db_driver_teammate_battles,
             f1_driver_career_insights::get_f1db_driver_career_insights,
             f1_driver_consistency::get_f1db_driver_consistency,
+            f1_driver_career_highlights::get_f1db_driver_career_highlights,
             f1_library::constructor_explorer::list_f1db_constructors,
             f1_library::constructor_explorer::get_f1db_constructor_filter_options,
             f1_library::constructor_explorer::get_f1db_constructor
@@ -281,7 +283,7 @@ mod tests {
     #[test]
     fn workspace_preferences_table_exists() {
         let mut connection =
-            Connection::open_in_memory().expect("Database initialization should succeed");
+            Connection::open_in_memory().expect("In-memory SQLite database should open");
 
         initialize_schema(&mut connection).expect("Database initialization should succeed");
 
@@ -304,7 +306,7 @@ mod tests {
     #[test]
     fn app_metadata_table_exists() {
         let mut connection =
-            Connection::open_in_memory().expect("Database initialization should succeed");
+            Connection::open_in_memory().expect("In-memory SQLite database should open");
 
         initialize_schema(&mut connection).expect("Database initialization should succeed");
 
