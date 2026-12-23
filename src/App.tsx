@@ -34,10 +34,6 @@ import F1HistoricalUniverse from "./components/F1HistoricalUniverse";
 import DiscoveryHome from "./components/DiscoveryHome";
 import type { RuntimeStatusState } from "./types/runtime";
 
-// ============================================================
-// EXPERIENCE DEFINITIONS
-// ============================================================
-
 const modules = [
   {
     id: "command-centre",
@@ -106,11 +102,7 @@ const modules = [
 ] as const;
 
 type ModuleId = (typeof modules)[number]["id"];
-
 type ActiveModule = ModuleId | "settings";
-
-// User-facing navigation is intentionally separate from the
-// internal capability/module definitions above.
 
 const primaryExperienceIds: ModuleId[] = [
   "command-centre",
@@ -129,10 +121,6 @@ const navigationGroups: {
     ids: primaryExperienceIds
   }
 ];
-
-// ============================================================
-// SHARED UTILITIES
-// ============================================================
 
 function formatBytes(bytes: number): string {
   if (bytes < 1024) {
@@ -159,10 +147,6 @@ function runtimeSummary(state: RuntimeStatusState): string {
     ? "Local workspace ready"
     : "Database unavailable";
 }
-
-// ============================================================
-// SHARED UI COMPONENTS
-// ============================================================
 
 type StatusTone = "success" | "warning" | "neutral";
 
@@ -193,10 +177,6 @@ function Brand() {
     </div>
   );
 }
-
-// ============================================================
-// SIDEBAR
-// ============================================================
 
 type SidebarProps = {
   collapsed: boolean;
@@ -321,10 +301,6 @@ function Sidebar({
   );
 }
 
-// ============================================================
-// TOP BAR
-// ============================================================
-
 function RuntimeStatusPill({
   state
 }: {
@@ -413,10 +389,6 @@ function Topbar({
   );
 }
 
-// ============================================================
-// DISCOVERY HOME
-// ============================================================
-
 type RuntimeProps = {
   state: RuntimeStatusState;
   refresh: () => Promise<void>;
@@ -428,10 +400,6 @@ function CommandCentre({
 }: RuntimeProps & { onNavigate: (id: ModuleId) => void }) {
   return <DiscoveryHome state={state} onNavigate={onNavigate} />;
 }
-
-// ============================================================
-// MODULE LANDING
-// ============================================================
 
 function ModuleView({
   module,
@@ -487,10 +455,6 @@ function ModuleView({
     </div>
   );
 }
-
-// ============================================================
-// APPLICATION SETTINGS
-// ============================================================
 
 function SettingsView({
   state,
@@ -577,10 +541,6 @@ function SettingsView({
   );
 }
 
-// ============================================================
-// COMMAND PALETTE
-// ============================================================
-
 type CommandPaletteProps = {
   onClose: () => void;
   onSelect: (id: ModuleId) => void;
@@ -592,9 +552,10 @@ function CommandPalette({
 }: CommandPaletteProps) {
   const [query, setQuery] = useState("");
 
-  const experienceModules = modules.filter((module) =>
-    primaryExperienceIds.includes(module.id)
-  );
+  // Keep palette ordering identical to sidebar and keyboard shortcuts.
+  const experienceModules = primaryExperienceIds
+    .map((id) => modules.find((module) => module.id === id))
+    .filter((module): module is (typeof modules)[number] => module !== undefined);
 
   const filteredModules = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
@@ -689,10 +650,6 @@ function CommandPalette({
   );
 }
 
-// ============================================================
-// APPLICATION STATUS BAR
-// ============================================================
-
 function ApplicationStatusBar({
   state
 }: {
@@ -721,10 +678,6 @@ function ApplicationStatusBar({
     </footer>
   );
 }
-
-// ============================================================
-// ROOT APPLICATION
-// ============================================================
 
 export default function App() {
   const [activeModule, setActiveModule] = useState<ActiveModule>("command-centre");
