@@ -94,6 +94,9 @@ export default function F1ExploreHome({
   const [destination, setDestination] =
     useState<ExploreDestination>("home");
 
+  const [returnDestination, setReturnDestination] =
+    useState<ExploreDestination>("home");
+
   const [raceContext, setRaceContext] =
     useState<RaceExplorerContext>(initialRaceContext);
 
@@ -105,6 +108,13 @@ export default function F1ExploreHome({
 
   function returnToExplore() {
     setDestination("home");
+    setReturnDestination("home");
+    setSelectedDriverId(null);
+    setSelectedConstructorId(null);
+  }
+
+  function returnToOrigin() {
+    setDestination(returnDestination);
     setSelectedDriverId(null);
     setSelectedConstructorId(null);
   }
@@ -116,12 +126,14 @@ export default function F1ExploreHome({
   }
 
   function openDriver(driverId: string) {
+    setReturnDestination(destination);
     setSelectedDriverId(driverId);
     setSelectedConstructorId(null);
     setDestination("drivers");
   }
 
   function openConstructor(constructorId: string) {
+    setReturnDestination(destination);
     setSelectedConstructorId(constructorId);
     setSelectedDriverId(null);
     setDestination("constructors");
@@ -131,7 +143,7 @@ export default function F1ExploreHome({
     return (
       <F1HistoricalUniverse
         initialDriverId={selectedDriverId}
-        onReturn={returnToExplore}
+        onReturn={returnToOrigin}
       />
     );
   }
@@ -140,7 +152,7 @@ export default function F1ExploreHome({
     return (
       <F1ConstructorExplorer
         initialConstructorId={selectedConstructorId}
-        onReturn={returnToExplore}
+        onReturn={returnToOrigin}
         onOpenDriver={openDriver}
       />
     );
