@@ -663,19 +663,24 @@ export default function F1HistoricalUniverse({
   };
 
   const closeDriver = () => {
-    setSelectedDriverId(null);
+  if (initialDriverId !== null) {
+    onReturn();
+    return;
+  }
 
-    if (returnToChampionshipsAfterDriver) {
-      setReturnToChampionshipsAfterDriver(false);
-      setShowChampionships(true);
-      return;
-    }
+  setSelectedDriverId(null);
 
-    if (returnToRacesAfterDriver) {
-      setReturnToRacesAfterDriver(false);
-      setShowRaces(true);
-    }
-  };
+  if (returnToChampionshipsAfterDriver) {
+    setReturnToChampionshipsAfterDriver(false);
+    setShowChampionships(true);
+    return;
+  }
+
+  if (returnToRacesAfterDriver) {
+    setReturnToRacesAfterDriver(false);
+    setShowRaces(true);
+  }
+};
 
   const openConstructor = (constructorId: string) => {
     const shouldReturnToChampionships =

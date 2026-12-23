@@ -32,10 +32,18 @@ import "../f1-championship-explorer.css";
 
 type StandingView = "drivers" | "constructors";
 
+export type ChampionshipExplorerContext = {
+  selectedYear: number | null;
+  activeView: StandingView;
+};
+
 type F1ChampionshipExplorerProps = {
   onReturn: () => void;
   onOpenDriver: (driverId: string) => void;
   onOpenConstructor: (constructorId: string) => void;
+  initialYear?: number | null;
+  initialView?: StandingView;
+  onContextChange?: (context: ChampionshipExplorerContext) => void;
 };
 
 function formatNumber(value: number): string {
@@ -423,7 +431,10 @@ function ConstructorStandingsTable({
 export default function F1ChampionshipExplorer({
   onReturn,
   onOpenDriver,
-  onOpenConstructor
+  onOpenConstructor,
+  initialYear = null,
+  initialView = "drivers",
+  onContextChange
 }: F1ChampionshipExplorerProps) {
   const [seasonIndex, setSeasonIndex] =
     useState<ChampionshipSeasons | null>(null);
@@ -431,7 +442,9 @@ export default function F1ChampionshipExplorer({
   const [seasonsLoading, setSeasonsLoading] = useState(true);
   const [seasonsError, setSeasonsError] = useState<string | null>(null);
 
-  const [selectedYear, setSelectedYear] = useState<number | null>(null);
+  const [selectedYear, setSelectedYear] =
+    useState<number | null>(initialYear);
+
   const [seasonData, setSeasonData] =
     useState<ChampionshipSeasonData | null>(null);
 
@@ -439,9 +452,17 @@ export default function F1ChampionshipExplorer({
   const [seasonError, setSeasonError] = useState<string | null>(null);
 
   const [activeView, setActiveView] =
-    useState<StandingView>("drivers");
+    useState<StandingView>(initialView);
 
   const requestSequence = useRef(0);
+
+  // Report the current explorer context to the parent.
+  useEffect(() => {
+    onContextChange?.({
+      selectedYear,
+      activeView
+    });
+  }, [selectedYear, activeView, onContextChange]);
 
   // Load the season index once.
   useEffect(() => {

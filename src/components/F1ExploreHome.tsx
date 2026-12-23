@@ -17,6 +17,7 @@ import F1ConstructorExplorer from "./F1ConstructorExplorer";
 import F1ChampionshipExplorer from "./F1ChampionshipExplorer";
 import F1RaceExplorer from "./F1RaceExplorer";
 
+import type { ChampionshipExplorerContext } from "./F1ChampionshipExplorer";
 import type { RaceExplorerContext } from "../types/f1-races";
 
 import "./f1-explore-home.css";
@@ -86,6 +87,11 @@ const initialRaceContext: RaceExplorerContext = {
   activeView: "race"
 };
 
+const initialChampionshipContext: ChampionshipExplorerContext = {
+  selectedYear: null,
+  activeView: "drivers"
+};
+
 export default function F1ExploreHome({
   onReturn
 }: {
@@ -94,11 +100,23 @@ export default function F1ExploreHome({
   const [destination, setDestination] =
     useState<ExploreDestination>("home");
 
+  // The explorer to return to after closing a profile opened from
+  // Championships or Races, or after closing a constructor profile.
   const [returnDestination, setReturnDestination] =
     useState<ExploreDestination>("home");
 
+  // A driver opened from a constructor must return to that constructor
+  // before the user can return to the original explorer.
+  const [driverOpenedFromConstructor, setDriverOpenedFromConstructor] =
+    useState(false);
+
   const [raceContext, setRaceContext] =
     useState<RaceExplorerContext>(initialRaceContext);
+
+  const [championshipContext, setChampionshipContext] =
+    useState<ChampionshipExplorerContext>(
+      initialChampionshipContext
+    );
 
   const [selectedDriverId, setSelectedDriverId] =
     useState<string | null>(null);
@@ -109,6 +127,7 @@ export default function F1ExploreHome({
   function returnToExplore() {
     setDestination("home");
     setReturnDestination("home");
+    setDriverOpenedFromConstructor(false);
     setSelectedDriverId(null);
     setSelectedConstructorId(null);
   }
@@ -117,18 +136,43 @@ export default function F1ExploreHome({
     setDestination(returnDestination);
     setSelectedDriverId(null);
     setSelectedConstructorId(null);
+    setDriverOpenedFromConstructor(false);
+  }
+
+  function returnFromDriver() {
+    if (driverOpenedFromConstructor) {
+      // Return to the constructor explorer with its selected constructor
+      // still active. Do not change returnDestination: it belongs to the
+      // constructor's own Back navigation.
+      setSelectedDriverId(null);
+      setDriverOpenedFromConstructor(false);
+      setDestination("constructors");
+      return;
+    }
+
+    returnToOrigin();
   }
 
   function openDestination(nextDestination: ExploreDestination) {
     setSelectedDriverId(null);
     setSelectedConstructorId(null);
+    setDriverOpenedFromConstructor(false);
     setDestination(nextDestination);
   }
 
   function openDriver(driverId: string) {
-    setReturnDestination(destination);
+    if (destination === "constructors") {
+      // Preserve the constructor selection and its original destination.
+      setDriverOpenedFromConstructor(true);
+    } else {
+      // Drivers opened from Championships or Races return directly to
+      // that explorer.
+      setReturnDestination(destination);
+      setSelectedConstructorId(null);
+      setDriverOpenedFromConstructor(false);
+    }
+
     setSelectedDriverId(driverId);
-    setSelectedConstructorId(null);
     setDestination("drivers");
   }
 
@@ -136,6 +180,7 @@ export default function F1ExploreHome({
     setReturnDestination(destination);
     setSelectedConstructorId(constructorId);
     setSelectedDriverId(null);
+    setDriverOpenedFromConstructor(false);
     setDestination("constructors");
   }
 
@@ -143,7 +188,7 @@ export default function F1ExploreHome({
     return (
       <F1HistoricalUniverse
         initialDriverId={selectedDriverId}
-        onReturn={returnToOrigin}
+        onReturn={returnFromDriver}
       />
     );
   }
@@ -161,6 +206,9 @@ export default function F1ExploreHome({
   if (destination === "championships") {
     return (
       <F1ChampionshipExplorer
+        initialYear={championshipContext.selectedYear}
+        initialView={championshipContext.activeView}
+        onContextChange={setChampionshipContext}
         onReturn={returnToExplore}
         onOpenDriver={openDriver}
         onOpenConstructor={openConstructor}
