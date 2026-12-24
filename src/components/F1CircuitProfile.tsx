@@ -11,7 +11,8 @@ import {
   Route,
   Ruler,
   ShieldCheck,
-  Trophy
+  Trophy,
+  X
 } from "lucide-react";
 
 import { getF1dbCircuit } from "../lib/f1-circuits";
@@ -22,6 +23,7 @@ import type {
 } from "../types/f1-circuits";
 
 import "../f1-circuit-profile.css";
+import "../f1-circuit-profile-interactions.css";
 
 function formatNumber(value: number): string {
   return new Intl.NumberFormat(undefined, {
@@ -195,6 +197,14 @@ export default function F1CircuitProfile({
   const [showAllRaces, setShowAllRaces] = useState(false);
   const [reloadVersion, setReloadVersion] = useState(0);
 
+  const [selectedLayoutId, setSelectedLayoutId] = useState<string | null>(
+    null
+  );
+
+  const [selectedGrandPrixId, setSelectedGrandPrixId] = useState<
+    string | null
+  >(null);
+
   useEffect(() => {
     let active = true;
 
@@ -206,6 +216,9 @@ export default function F1CircuitProfile({
         if (active) {
           setProfile(result);
           setError(null);
+          setSelectedLayoutId(null);
+          setSelectedGrandPrixId(null);
+          setShowAllRaces(false);
         }
       })
       .catch((cause: unknown) => {
@@ -229,6 +242,13 @@ export default function F1CircuitProfile({
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
+        if (selectedLayoutId || selectedGrandPrixId) {
+          setSelectedLayoutId(null);
+          setSelectedGrandPrixId(null);
+          setShowAllRaces(false);
+          return;
+        }
+
         onBack();
       }
     }
@@ -238,13 +258,57 @@ export default function F1CircuitProfile({
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [onBack]);
+  }, [onBack, selectedLayoutId, selectedGrandPrixId]);
 
   const circuit = profile?.circuit;
   const raceHistory = profile?.raceHistory ?? [];
+
+  const filteredRaces = raceHistory.filter((race) => {
+    const matchesLayout =
+      selectedLayoutId === null ||
+      race.circuitLayoutId === selectedLayoutId;
+
+    const matchesGrandPrix =
+      selectedGrandPrixId === null ||
+      race.grandPrixId === selectedGrandPrixId;
+
+    return matchesLayout && matchesGrandPrix;
+  });
+
   const visibleRaces = showAllRaces
-    ? raceHistory
-    : raceHistory.slice(0, 20);
+    ? filteredRaces
+    : filteredRaces.slice(0, 20);
+
+  const hasActiveFilters =
+    selectedLayoutId !== null || selectedGrandPrixId !== null;
+
+  const selectedLayout = profile?.layouts.find(
+    (layout) => layout.id === selectedLayoutId
+  );
+
+  const selectedGrandPrix = profile?.grandPrixHistory.find(
+    (event) => event.grandPrixId === selectedGrandPrixId
+  );
+
+  function toggleLayout(layoutId: string) {
+    setSelectedLayoutId((current) =>
+      current === layoutId ? null : layoutId
+    );
+    setShowAllRaces(false);
+  }
+
+  function toggleGrandPrix(grandPrixId: string) {
+    setSelectedGrandPrixId((current) =>
+      current === grandPrixId ? null : grandPrixId
+    );
+    setShowAllRaces(false);
+  }
+
+  function clearHistoryFilters() {
+    setSelectedLayoutId(null);
+    setSelectedGrandPrixId(null);
+    setShowAllRaces(false);
+  }
 
   const statistics = circuit
     ? [
@@ -402,8 +466,8 @@ export default function F1CircuitProfile({
                 <span>01 / CONFIGURATION HISTORY</span>
                 <h2>How the circuit has evolved</h2>
                 <p>
-                  Recorded circuit layouts and the race history associated
-                  with each configuration.
+                  Select a configuration to explore the races held on it.
+                  You can combine a layout with a Grand Prix event below.
                 </p>
               </div>
               <span className="circuit-profile-section-count">
@@ -417,55 +481,74 @@ export default function F1CircuitProfile({
               </div>
             ) : (
               <div className="circuit-layout-list">
-                {profile.layouts.map((layout, index) => (
-                  <article
-                    className={`circuit-layout-card ${
-                      layout.effective
-                        ? "circuit-layout-card-effective"
-                        : ""
-                    }`}
-                    key={layout.id}
-                  >
-                    <div className="circuit-layout-index">
-                      {String(index + 1).padStart(2, "0")}
-                    </div>
+                {profile.layouts.map((layout, index) => {
+                  const selected = selectedLayoutId === layout.id;
 
-                    <div className="circuit-layout-identity">
-                      <div>
-                        <strong>{layout.id}</strong>
-                        {layout.effective && (
-                          <span className="circuit-layout-current">
-                            CURRENT CONFIGURATION
-                          </span>
-                        )}
-                      </div>
-                      <small>
-                        {formatYearRange(
-                          layout.firstRaceYear,
-                          layout.lastRaceYear
-                        )}
-                      </small>
-                    </div>
+                  return (
+                    <button
+                      type="button"
+                      className={`circuit-layout-card circuit-layout-card-selectable ${
+                        layout.effective
+                          ? "circuit-layout-card-effective"
+                          : ""
+                      } ${
+                        selected
+                          ? "circuit-layout-card-selected"
+                          : ""
+                      }`}
+                      key={layout.id}
+                      onClick={() => toggleLayout(layout.id)}
+                      aria-pressed={selected}
+                      aria-label={`${
+                        selected ? "Remove filter for" : "Filter races by"
+                      } layout ${layout.id}`}
+                    >
+                      <span className="circuit-layout-index">
+                        {String(index + 1).padStart(2, "0")}
+                      </span>
 
-                    <div className="circuit-layout-facts">
-                      <span>
-                        <Ruler size={13} />
-                        <strong>{formatLength(layout.length)}</strong>
-                        <small>LENGTH</small>
+                      <span className="circuit-layout-identity">
+                        <span className="circuit-layout-identity-title">
+                          <strong>{layout.id}</strong>
+                          {layout.effective && (
+                            <span className="circuit-layout-current">
+                              CURRENT CONFIGURATION
+                            </span>
+                          )}
+                          {selected && (
+                            <span className="circuit-layout-selected-label">
+                              SELECTED
+                            </span>
+                          )}
+                        </span>
+                        <small>
+                          {formatYearRange(
+                            layout.firstRaceYear,
+                            layout.lastRaceYear
+                          )}
+                        </small>
                       </span>
-                      <span>
-                        <Route size={13} />
-                        <strong>{formatNumber(layout.turns)}</strong>
-                        <small>TURNS</small>
+
+                      <span className="circuit-layout-facts">
+                        <span>
+                          <Ruler size={13} />
+                          <strong>{formatLength(layout.length)}</strong>
+                          <small>LENGTH</small>
+                        </span>
+                        <span>
+                          <Route size={13} />
+                          <strong>{formatNumber(layout.turns)}</strong>
+                          <small>TURNS</small>
+                        </span>
+                        <span>
+                          <Flag size={13} />
+                          <strong>{formatNumber(layout.raceCount)}</strong>
+                          <small>RACES</small>
+                        </span>
                       </span>
-                      <span>
-                        <Flag size={13} />
-                        <strong>{formatNumber(layout.raceCount)}</strong>
-                        <small>RACES</small>
-                      </span>
-                    </div>
-                  </article>
-                ))}
+                    </button>
+                  );
+                })}
               </div>
             )}
           </section>
@@ -476,8 +559,8 @@ export default function F1CircuitProfile({
                 <span>02 / EVENT HERITAGE</span>
                 <h2>Grand Prix hosted here</h2>
                 <p>
-                  Every Grand Prix identity associated with this venue,
-                  including its recorded span and number of races.
+                  Select an event to explore its races at this circuit.
+                  Event and layout selections can be combined.
                 </p>
               </div>
               <span className="circuit-profile-section-count">
@@ -491,41 +574,56 @@ export default function F1CircuitProfile({
               </div>
             ) : (
               <div className="circuit-grand-prix-list">
-                {profile.grandPrixHistory.map((event, index) => (
-                  <article
-                    className="circuit-grand-prix-card"
-                    key={event.grandPrixId}
-                  >
-                    <span className="circuit-grand-prix-index">
-                      {String(index + 1).padStart(2, "0")}
-                    </span>
+                {profile.grandPrixHistory.map((event, index) => {
+                  const selected =
+                    selectedGrandPrixId === event.grandPrixId;
 
-                    <div className="circuit-grand-prix-identity">
-                      <strong>{event.grandPrixFullName}</strong>
-                      <small>
-                        {formatDate(event.firstRaceDate)}
-                        {" — "}
-                        {formatDate(event.lastRaceDate)}
-                      </small>
-                    </div>
+                  return (
+                    <button
+                      type="button"
+                      className={`circuit-grand-prix-card circuit-grand-prix-card-selectable ${
+                        selected
+                          ? "circuit-grand-prix-card-selected"
+                          : ""
+                      }`}
+                      key={event.grandPrixId}
+                      onClick={() => toggleGrandPrix(event.grandPrixId)}
+                      aria-pressed={selected}
+                      aria-label={`${
+                        selected ? "Remove filter for" : "Filter races by"
+                      } ${event.grandPrixFullName}`}
+                    >
+                      <span className="circuit-grand-prix-index">
+                        {String(index + 1).padStart(2, "0")}
+                      </span>
 
-                    <div className="circuit-grand-prix-span">
-                      <span>RECORDED SPAN</span>
-                      <strong>
-                        {formatYearRange(
-                          event.firstYear,
-                          event.lastYear
-                        )}
-                      </strong>
-                    </div>
+                      <span className="circuit-grand-prix-identity">
+                        <strong>{event.grandPrixFullName}</strong>
+                        <small>
+                          {formatDate(event.firstRaceDate)}
+                          {" — "}
+                          {formatDate(event.lastRaceDate)}
+                        </small>
+                      </span>
 
-                    <div className="circuit-grand-prix-count">
-                      <Trophy size={14} />
-                      <strong>{formatNumber(event.raceCount)}</strong>
-                      <small>RACES</small>
-                    </div>
-                  </article>
-                ))}
+                      <span className="circuit-grand-prix-span">
+                        <span>RECORDED SPAN</span>
+                        <strong>
+                          {formatYearRange(
+                            event.firstYear,
+                            event.lastYear
+                          )}
+                        </strong>
+                      </span>
+
+                      <span className="circuit-grand-prix-count">
+                        <Trophy size={14} />
+                        <strong>{formatNumber(event.raceCount)}</strong>
+                        <small>RACES</small>
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             )}
           </section>
@@ -534,20 +632,69 @@ export default function F1CircuitProfile({
             <div className="circuit-profile-section-heading">
               <div>
                 <span>03 / THE RACE ARCHIVE</span>
-                <h2>Every recorded race</h2>
+                <h2>
+                  {hasActiveFilters
+                    ? "Filtered race archive"
+                    : "Every recorded race"}
+                </h2>
                 <p>
                   Individual race records retain the layout, course
                   measurements, laps and distance recorded for that event.
                 </p>
               </div>
               <span className="circuit-profile-section-count">
+                {formatNumber(filteredRaces.length)} OF{" "}
                 {formatNumber(raceHistory.length)} RACES
               </span>
             </div>
 
+            {hasActiveFilters && (
+              <div className="circuit-history-filter-summary">
+                <div className="circuit-history-filter-chips">
+                  {selectedLayout && (
+                    <span className="circuit-history-filter-chip">
+                      <Route size={12} />
+                      {selectedLayout.id}
+                    </span>
+                  )}
+
+                  {selectedGrandPrix && (
+                    <span className="circuit-history-filter-chip">
+                      <Trophy size={12} />
+                      {selectedGrandPrix.grandPrixName}
+                    </span>
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  className="circuit-history-clear-button"
+                  onClick={clearHistoryFilters}
+                >
+                  <X size={13} />
+                  CLEAR FILTERS
+                </button>
+              </div>
+            )}
+
             {raceHistory.length === 0 ? (
               <div className="circuit-profile-empty">
                 No individual race records are available for this circuit.
+              </div>
+            ) : filteredRaces.length === 0 ? (
+              <div className="circuit-profile-empty circuit-profile-filter-empty">
+                <SearchEmptyIcon />
+                <strong>No races match this combination</strong>
+                <span>
+                  Try removing one of the selected filters to see more
+                  historical records.
+                </span>
+                <button
+                  type="button"
+                  onClick={clearHistoryFilters}
+                >
+                  Show all recorded races
+                </button>
               </div>
             ) : (
               <>
@@ -557,15 +704,15 @@ export default function F1CircuitProfile({
                   ))}
                 </div>
 
-                {raceHistory.length > 20 && (
+                {filteredRaces.length > 20 && (
                   <button
                     type="button"
                     className="circuit-race-expand"
                     onClick={() => setShowAllRaces((value) => !value)}
                   >
                     {showAllRaces
-                      ? "SHOW RECENT 20 RACES"
-                      : `SHOW ALL ${formatNumber(raceHistory.length)} RACES`}
+                      ? "SHOW FIRST 20 RACES"
+                      : `SHOW ALL ${formatNumber(filteredRaces.length)} RACES`}
                     <span>{showAllRaces ? "−" : "+"}</span>
                   </button>
                 )}
@@ -583,5 +730,17 @@ export default function F1CircuitProfile({
         </>
       )}
     </div>
+  );
+}
+
+function SearchEmptyIcon() {
+  return <SearchIcon />;
+}
+
+function SearchIcon() {
+  return (
+    <span className="circuit-history-empty-mark" aria-hidden="true">
+      <Route size={21} />
+    </span>
   );
 }
