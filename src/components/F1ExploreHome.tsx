@@ -1,5 +1,6 @@
 
 import { useState } from "react";
+
 import {
   ArrowRight,
   ArrowUpRight,
@@ -18,6 +19,10 @@ import F1ChampionshipExplorer from "./F1ChampionshipExplorer";
 import F1RaceExplorer from "./F1RaceExplorer";
 import F1CircuitExplorer from "./F1CircuitExplorer";
 
+import {
+  CircuitRaceNavigationProvider
+} from "./F1CircuitNavigationContext";
+
 import type { ChampionshipExplorerContext } from "./F1ChampionshipExplorer";
 import type { RaceExplorerContext } from "../types/f1-races";
 
@@ -29,7 +34,8 @@ type ExploreDestination =
   | "constructors"
   | "championships"
   | "races"
-  | "circuits";
+  | "circuits"
+  | "circuit-race";
 
 type ExploreCategory = {
   id: ExploreDestination;
@@ -102,13 +108,9 @@ export default function F1ExploreHome({
   const [destination, setDestination] =
     useState<ExploreDestination>("home");
 
-  // The explorer to return to after closing a profile opened from
-  // Championships or Races, or after closing a constructor profile.
   const [returnDestination, setReturnDestination] =
     useState<ExploreDestination>("home");
 
-  // A driver opened from a constructor must return to that constructor
-  // before the user can return to the original explorer.
   const [driverOpenedFromConstructor, setDriverOpenedFromConstructor] =
     useState(false);
 
@@ -126,12 +128,35 @@ export default function F1ExploreHome({
   const [selectedConstructorId, setSelectedConstructorId] =
     useState<string | null>(null);
 
+  // Keep the complete circuit journey mounted while moving into races,
+  // drivers or constructors. This preserves the selected profile and
+  // all active directory/profile filters.
+  const [circuitJourneyActive, setCircuitJourneyActive] =
+    useState(false);
+
+  // Keep Race Explorer mounted while a driver or constructor profile
+  // is temporarily displayed above the circuit journey.
+  const [circuitRaceJourneyActive, setCircuitRaceJourneyActive] =
+    useState(false);
+
   function returnToExplore() {
     setDestination("home");
     setReturnDestination("home");
     setDriverOpenedFromConstructor(false);
     setSelectedDriverId(null);
     setSelectedConstructorId(null);
+    setCircuitJourneyActive(false);
+    setCircuitRaceJourneyActive(false);
+  }
+
+  function leaveCircuitJourney() {
+    setCircuitJourneyActive(false);
+    setCircuitRaceJourneyActive(false);
+    setDestination("home");
+    setReturnDestination("home");
+    setSelectedDriverId(null);
+    setSelectedConstructorId(null);
+    setDriverOpenedFromConstructor(false);
   }
 
   function returnToOrigin() {
@@ -143,9 +168,6 @@ export default function F1ExploreHome({
 
   function returnFromDriver() {
     if (driverOpenedFromConstructor) {
-      // Return to the constructor explorer with its selected constructor
-      // still active. Do not change returnDestination: it belongs to the
-      // constructor's own Back navigation.
       setSelectedDriverId(null);
       setDriverOpenedFromConstructor(false);
       setDestination("constructors");
@@ -159,16 +181,33 @@ export default function F1ExploreHome({
     setSelectedDriverId(null);
     setSelectedConstructorId(null);
     setDriverOpenedFromConstructor(false);
+
+    if (nextDestination === "circuits") {
+      setCircuitJourneyActive(true);
+      setCircuitRaceJourneyActive(false);
+    } else {
+      setCircuitJourneyActive(false);
+      setCircuitRaceJourneyActive(false);
+    }
+
     setDestination(nextDestination);
+  }
+
+  function openCircuitRace(year: number, raceId: number) {
+    setRaceContext({
+      selectedYear: year,
+      selectedRaceId: raceId,
+      activeView: "race"
+    });
+
+    setCircuitRaceJourneyActive(true);
+    setDestination("circuit-race");
   }
 
   function openDriver(driverId: string) {
     if (destination === "constructors") {
-      // Preserve the constructor selection and its original destination.
       setDriverOpenedFromConstructor(true);
     } else {
-      // Drivers opened from Championships or Races return directly to
-      // that explorer.
       setReturnDestination(destination);
       setSelectedConstructorId(null);
       setDriverOpenedFromConstructor(false);
@@ -186,8 +225,50 @@ export default function F1ExploreHome({
     setDestination("constructors");
   }
 
-  if (destination === "circuits") {
-    return <F1CircuitExplorer onReturn={returnToExplore} />;
+  // Circuit journey: keep the circuit explorer mounted even when it is
+  // hidden behind Race Explorer or a related driver/constructor profile.
+  if (circuitJourneyActive) {
+    return (
+      <div className="explore-navigation-shell">
+        <div hidden={destination !== "circuits"}>
+          <CircuitRaceNavigationProvider
+            value={{ onOpenRace: openCircuitRace }}
+          >
+            <F1CircuitExplorer onReturn={leaveCircuitJourney} />
+          </CircuitRaceNavigationProvider>
+        </div>
+
+        {circuitRaceJourneyActive && (
+          <div hidden={destination !== "circuit-race"}>
+            <F1RaceExplorer
+              key={`${raceContext.selectedYear ?? "auto"}-${raceContext.selectedRaceId ?? "none"}`}
+              initialYear={raceContext.selectedYear}
+              initialRaceId={raceContext.selectedRaceId}
+              initialView={raceContext.activeView}
+              onContextChange={setRaceContext}
+              onReturn={() => setDestination("circuits")}
+              onOpenDriver={openDriver}
+              onOpenConstructor={openConstructor}
+            />
+          </div>
+        )}
+
+        {destination === "drivers" && (
+          <F1HistoricalUniverse
+            initialDriverId={selectedDriverId}
+            onReturn={returnFromDriver}
+          />
+        )}
+
+        {destination === "constructors" && (
+          <F1ConstructorExplorer
+            initialConstructorId={selectedConstructorId}
+            onReturn={returnToOrigin}
+            onOpenDriver={openDriver}
+          />
+        )}
+      </div>
+    );
   }
 
   if (destination === "drivers") {

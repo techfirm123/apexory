@@ -22,8 +22,11 @@ import type {
   CircuitRaceHistory
 } from "../types/f1-circuits";
 
+import { useCircuitRaceNavigation } from "./F1CircuitNavigationContext";
+
 import "../f1-circuit-profile.css";
 import "../f1-circuit-profile-interactions.css";
+import "../f1-circuit-race-navigation.css";
 
 function formatNumber(value: number): string {
   return new Intl.NumberFormat(undefined, {
@@ -140,29 +143,36 @@ function CircuitTypeBadge({ value }: { value: string }) {
 }
 
 function CircuitRaceRow({
-  race
+  race,
+  onOpenRace
 }: {
   race: CircuitRaceHistory;
+  onOpenRace: (year: number, raceId: number) => void;
 }) {
   return (
-    <article className="circuit-race-entry">
-      <div className="circuit-race-year">
+    <button
+      type="button"
+      className="circuit-race-entry circuit-race-entry-selectable"
+      onClick={() => onOpenRace(race.year, race.id)}
+      aria-label={`Open ${race.year} ${race.grandPrixFullName}, round ${race.round}`}
+    >
+      <span className="circuit-race-year">
         <strong>{race.year}</strong>
         <span>ROUND {race.round}</span>
-      </div>
+      </span>
 
-      <div className="circuit-race-main">
+      <span className="circuit-race-main">
         <strong>{race.grandPrixFullName}</strong>
         <span>{race.officialName}</span>
         <small>{formatDate(race.date)}</small>
-      </div>
+      </span>
 
-      <div className="circuit-race-layout">
+      <span className="circuit-race-layout">
         <span>LAYOUT</span>
         <strong>{race.circuitLayoutId}</strong>
-      </div>
+      </span>
 
-      <div className="circuit-race-metrics">
+      <span className="circuit-race-metrics">
         <span>
           <Ruler size={12} />
           {formatLength(race.courseLength)}
@@ -179,8 +189,8 @@ function CircuitRaceRow({
           <Gauge size={12} />
           {formatDistance(race.distance)}
         </span>
-      </div>
-    </article>
+      </span>
+    </button>
   );
 }
 
@@ -191,6 +201,8 @@ export default function F1CircuitProfile({
   circuitId: string;
   onBack: () => void;
 }) {
+  const navigation = useCircuitRaceNavigation();
+
   const [profile, setProfile] = useState<CircuitProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -638,8 +650,8 @@ export default function F1CircuitProfile({
                     : "Every recorded race"}
                 </h2>
                 <p>
-                  Individual race records retain the layout, course
-                  measurements, laps and distance recorded for that event.
+                  Select a race to open its complete weekend, classifications
+                  and session results in Race Explorer.
                 </p>
               </div>
               <span className="circuit-profile-section-count">
@@ -683,7 +695,9 @@ export default function F1CircuitProfile({
               </div>
             ) : filteredRaces.length === 0 ? (
               <div className="circuit-profile-empty circuit-profile-filter-empty">
-                <SearchEmptyIcon />
+                <span className="circuit-history-empty-mark" aria-hidden="true">
+                  <Route size={21} />
+                </span>
                 <strong>No races match this combination</strong>
                 <span>
                   Try removing one of the selected filters to see more
@@ -700,7 +714,13 @@ export default function F1CircuitProfile({
               <>
                 <div className="circuit-race-list">
                   {visibleRaces.map((race) => (
-                    <CircuitRaceRow key={race.id} race={race} />
+                    <CircuitRaceRow
+                      key={race.id}
+                      race={race}
+                      onOpenRace={(year, raceId) =>
+                        navigation?.onOpenRace(year, raceId)
+                      }
+                    />
                   ))}
                 </div>
 
@@ -730,17 +750,5 @@ export default function F1CircuitProfile({
         </>
       )}
     </div>
-  );
-}
-
-function SearchEmptyIcon() {
-  return <SearchIcon />;
-}
-
-function SearchIcon() {
-  return (
-    <span className="circuit-history-empty-mark" aria-hidden="true">
-      <Route size={21} />
-    </span>
   );
 }

@@ -1,0 +1,83 @@
+
+/* ============================================================
+   CIRCUIT PROFILE — RACE NAVIGATION
+   ============================================================ */
+
+.circuit-race-entry-selectable {
+  display: grid;
+  width: 100%;
+  grid-template-columns: 88px minmax(190px, 1.2fr) minmax(100px, 0.9fr) minmax(310px, 1.5fr);
+  align-items: center;
+  border: 0;
+  border-bottom: 1px solid rgba(195, 207, 183, 0.075);
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 150ms ease;
+}
+
+.circuit-race-entry-selectable:last-child {
+  border-bottom: 0;
+}
+
+.circuit-race-entry-selectable:hover {
+  background: rgba(199, 220, 131, 0.055);
+}
+
+.circuit-race-entry-selectable:focus-visible {
+  position: relative;
+  z-index: 1;
+  outline: 2px solid rgba(199, 220, 131, 0.75);
+  outline-offset: -3px;
+}
+
+.circuit-race-entry-selectable .circuit-race-main > strong {
+  transition: color 150ms ease;
+}
+
+.circuit-race-entry-selectable:hover .circuit-race-main > strong {
+  color: #c7dc83;
+}
+
+.circuit-race-entry-selectable .circuit-race-year,
+.circuit-race-entry-selectable .circuit-race-main,
+.circuit-race-entry-selectable .circuit-race-layout,
+.circuit-race-entry-selectable .circuit-race-metrics {
+  min-width: 0;
+}
+
+@media (max-width: 1050px) {
+  .circuit-race-entry-selectable {
+    grid-template-columns: 72px minmax(150px, 1fr) minmax(90px, 0.7fr);
+  }
+
+  .circuit-race-entry-selectable .circuit-race-metrics {
+    grid-column: 2 / -1;
+    padding-top: 10px;
+  }
+}
+
+@media (max-width: 640px) {
+  .circuit-race-entry-selectable {
+    grid-template-columns: 65px minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .circuit-race-entry-selectable .circuit-race-layout {
+    grid-column: 2;
+  }
+
+  .circuit-race-entry-selectable .circuit-race-metrics {
+    grid-column: 1 / -1;
+    flex-wrap: wrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .circuit-race-entry-selectable,
+  .circuit-race-entry-selectable .circuit-race-main > strong {
+    transition: none;
+  }
+}
