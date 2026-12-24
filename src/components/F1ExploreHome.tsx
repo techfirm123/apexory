@@ -16,8 +16,9 @@ import {
 import F1HistoricalUniverse from "./F1HistoricalUniverse";
 import F1ConstructorExplorer from "./F1ConstructorExplorer";
 import F1ChampionshipExplorer from "./F1ChampionshipExplorer";
-import F1RaceExplorer from "./F1RaceExplorer";
 import F1CircuitExplorer from "./F1CircuitExplorer";
+import F1CircuitProfile from "./F1CircuitProfile";
+import F1RaceExplorerCircuitBridge from "./F1RaceExplorerCircuitBridge";
 
 import {
   CircuitRaceNavigationProvider
@@ -27,6 +28,7 @@ import type { ChampionshipExplorerContext } from "./F1ChampionshipExplorer";
 import type { RaceExplorerContext } from "../types/f1-races";
 
 import "./f1-explore-home.css";
+import "../f1-race-circuit-navigation.css";
 
 type ExploreDestination =
   | "home"
@@ -35,7 +37,8 @@ type ExploreDestination =
   | "championships"
   | "races"
   | "circuits"
-  | "circuit-race";
+  | "circuit-race"
+  | "circuit-profile";
 
 type ExploreCategory = {
   id: ExploreDestination;
@@ -118,9 +121,7 @@ export default function F1ExploreHome({
     useState<RaceExplorerContext>(initialRaceContext);
 
   const [championshipContext, setChampionshipContext] =
-    useState<ChampionshipExplorerContext>(
-      initialChampionshipContext
-    );
+    useState<ChampionshipExplorerContext>(initialChampionshipContext);
 
   const [selectedDriverId, setSelectedDriverId] =
     useState<string | null>(null);
@@ -128,16 +129,17 @@ export default function F1ExploreHome({
   const [selectedConstructorId, setSelectedConstructorId] =
     useState<string | null>(null);
 
-  // Keep the complete circuit journey mounted while moving into races,
-  // drivers or constructors. This preserves the selected profile and
-  // all active directory/profile filters.
+  const [selectedCircuitId, setSelectedCircuitId] =
+    useState<string | null>(null);
+
   const [circuitJourneyActive, setCircuitJourneyActive] =
     useState(false);
 
-  // Keep Race Explorer mounted while a driver or constructor profile
-  // is temporarily displayed above the circuit journey.
   const [circuitRaceJourneyActive, setCircuitRaceJourneyActive] =
     useState(false);
+
+  const [circuitRaceReturnDestination, setCircuitRaceReturnDestination] =
+    useState<"circuits" | "races">("circuits");
 
   function returnToExplore() {
     setDestination("home");
@@ -145,6 +147,7 @@ export default function F1ExploreHome({
     setDriverOpenedFromConstructor(false);
     setSelectedDriverId(null);
     setSelectedConstructorId(null);
+    setSelectedCircuitId(null);
     setCircuitJourneyActive(false);
     setCircuitRaceJourneyActive(false);
   }
@@ -152,6 +155,7 @@ export default function F1ExploreHome({
   function leaveCircuitJourney() {
     setCircuitJourneyActive(false);
     setCircuitRaceJourneyActive(false);
+    setSelectedCircuitId(null);
     setDestination("home");
     setReturnDestination("home");
     setSelectedDriverId(null);
@@ -180,6 +184,7 @@ export default function F1ExploreHome({
   function openDestination(nextDestination: ExploreDestination) {
     setSelectedDriverId(null);
     setSelectedConstructorId(null);
+    setSelectedCircuitId(null);
     setDriverOpenedFromConstructor(false);
 
     if (nextDestination === "circuits") {
@@ -200,8 +205,37 @@ export default function F1ExploreHome({
       activeView: "race"
     });
 
+    setCircuitRaceReturnDestination("circuits");
     setCircuitRaceJourneyActive(true);
     setDestination("circuit-race");
+  }
+
+  function openCircuitFromRace(circuitId: string) {
+    if (!circuitJourneyActive) {
+      setCircuitJourneyActive(true);
+      setCircuitRaceJourneyActive(true);
+      setCircuitRaceReturnDestination("races");
+    }
+
+    setSelectedCircuitId(circuitId);
+    setDestination("circuit-profile");
+  }
+
+  function returnFromCircuitProfile() {
+    setSelectedCircuitId(null);
+    setDestination("circuit-race");
+  }
+
+  function returnFromCircuitRace() {
+    if (circuitRaceReturnDestination === "races") {
+      setCircuitJourneyActive(false);
+      setCircuitRaceJourneyActive(false);
+      setSelectedCircuitId(null);
+      setDestination("races");
+      return;
+    }
+
+    setDestination("circuits");
   }
 
   function openDriver(driverId: string) {
@@ -225,49 +259,58 @@ export default function F1ExploreHome({
     setDestination("constructors");
   }
 
-  // Circuit journey: keep the circuit explorer mounted even when it is
-  // hidden behind Race Explorer or a related driver/constructor profile.
+  const circuitNavigation = {
+    onOpenRace: openCircuitRace,
+    onOpenCircuit: openCircuitFromRace
+  };
+
   if (circuitJourneyActive) {
     return (
-      <div className="explore-navigation-shell">
-        <div hidden={destination !== "circuits"}>
-          <CircuitRaceNavigationProvider
-            value={{ onOpenRace: openCircuitRace }}
-          >
+      <CircuitRaceNavigationProvider value={circuitNavigation}>
+        <div className="explore-navigation-shell">
+          <div hidden={destination !== "circuits"}>
             <F1CircuitExplorer onReturn={leaveCircuitJourney} />
-          </CircuitRaceNavigationProvider>
-        </div>
-
-        {circuitRaceJourneyActive && (
-          <div hidden={destination !== "circuit-race"}>
-            <F1RaceExplorer
-              key={`${raceContext.selectedYear ?? "auto"}-${raceContext.selectedRaceId ?? "none"}`}
-              initialYear={raceContext.selectedYear}
-              initialRaceId={raceContext.selectedRaceId}
-              initialView={raceContext.activeView}
-              onContextChange={setRaceContext}
-              onReturn={() => setDestination("circuits")}
-              onOpenDriver={openDriver}
-              onOpenConstructor={openConstructor}
-            />
           </div>
-        )}
 
-        {destination === "drivers" && (
-          <F1HistoricalUniverse
-            initialDriverId={selectedDriverId}
-            onReturn={returnFromDriver}
-          />
-        )}
+          {circuitRaceJourneyActive && (
+            <div hidden={destination !== "circuit-race"}>
+              <F1RaceExplorerCircuitBridge
+                key={`${raceContext.selectedYear ?? "auto"}-${raceContext.selectedRaceId ?? "none"}`}
+                initialYear={raceContext.selectedYear}
+                initialRaceId={raceContext.selectedRaceId}
+                initialView={raceContext.activeView}
+                onContextChange={setRaceContext}
+                onReturn={returnFromCircuitRace}
+                onOpenDriver={openDriver}
+                onOpenConstructor={openConstructor}
+                onOpenCircuit={openCircuitFromRace}
+              />
+            </div>
+          )}
 
-        {destination === "constructors" && (
-          <F1ConstructorExplorer
-            initialConstructorId={selectedConstructorId}
-            onReturn={returnToOrigin}
-            onOpenDriver={openDriver}
-          />
-        )}
-      </div>
+          {destination === "circuit-profile" && selectedCircuitId && (
+            <F1CircuitProfile
+              circuitId={selectedCircuitId}
+              onBack={returnFromCircuitProfile}
+            />
+          )}
+
+          {destination === "drivers" && (
+            <F1HistoricalUniverse
+              initialDriverId={selectedDriverId}
+              onReturn={returnFromDriver}
+            />
+          )}
+
+          {destination === "constructors" && (
+            <F1ConstructorExplorer
+              initialConstructorId={selectedConstructorId}
+              onReturn={returnToOrigin}
+              onOpenDriver={openDriver}
+            />
+          )}
+        </div>
+      </CircuitRaceNavigationProvider>
     );
   }
 
@@ -305,15 +348,18 @@ export default function F1ExploreHome({
 
   if (destination === "races") {
     return (
-      <F1RaceExplorer
-        initialYear={raceContext.selectedYear}
-        initialRaceId={raceContext.selectedRaceId}
-        initialView={raceContext.activeView}
-        onContextChange={setRaceContext}
-        onReturn={returnToExplore}
-        onOpenDriver={openDriver}
-        onOpenConstructor={openConstructor}
-      />
+      <CircuitRaceNavigationProvider value={circuitNavigation}>
+        <F1RaceExplorerCircuitBridge
+          initialYear={raceContext.selectedYear}
+          initialRaceId={raceContext.selectedRaceId}
+          initialView={raceContext.activeView}
+          onContextChange={setRaceContext}
+          onReturn={returnToExplore}
+          onOpenDriver={openDriver}
+          onOpenConstructor={openConstructor}
+          onOpenCircuit={openCircuitFromRace}
+        />
+      </CircuitRaceNavigationProvider>
     );
   }
 

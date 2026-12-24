@@ -1,0 +1,47 @@
+
+/* ============================================================
+   RACE EXPLORER — CIRCUIT PROFILE NAVIGATION
+   ============================================================ */
+
+.race-circuit-profile-link {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  gap: 6px;
+  margin-top: 3px;
+  padding: 5px 0;
+  border: 0;
+  background: transparent;
+  color: #a9c76d;
+  font: inherit;
+  font-size: 8px;
+  font-weight: 850;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  transition: color 150ms ease;
+}
+
+.race-circuit-profile-link:hover {
+  color: #d2ef8b;
+}
+
+.race-circuit-profile-link:focus-visible {
+  outline: 2px solid rgba(200, 239, 105, 0.8);
+  outline-offset: 3px;
+  border-radius: 3px;
+}
+
+.race-circuit-profile-link svg {
+  transition: transform 150ms ease;
+}
+
+.race-circuit-profile-link:hover svg {
+  transform: translate(2px, -2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .race-circuit-profile-link,
+  .race-circuit-profile-link svg {
+    transition: none;
+  }
+}
