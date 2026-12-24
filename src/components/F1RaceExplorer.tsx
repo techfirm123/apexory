@@ -40,6 +40,8 @@ import type {
 
 import "../f1-race-explorer.css";
 
+import { useExploreReturnLabel } from "./F1ExploreReturnContext";
+
 type F1RaceExplorerProps = {
   onReturn: () => void;
   onOpenDriver: (driverId: string) => void;
@@ -1180,6 +1182,8 @@ export default function F1RaceExplorer({
     setReloadVersion((current) => current + 1);
   };
 
+  const returnLabel = useExploreReturnLabel();
+
   return (
     <div className="page-content race-explorer-page">
       {/* Page heading */}
@@ -1192,7 +1196,7 @@ export default function F1RaceExplorer({
             onClick={onReturn}
           >
             <ArrowLeft size={14} />
-            F1 HISTORICAL UNIVERSE
+            {returnLabel}
           </button>
 
           <div className="race-page-eyebrow">

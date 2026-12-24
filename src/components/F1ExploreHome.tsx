@@ -30,7 +30,6 @@ import type { RaceExplorerContext } from "../types/f1-races";
 import "./f1-explore-home.css";
 import "../f1-explore-navigation-context.css";
 import "../f1-race-circuit-navigation.css";
-import "../f1-explore-navigation-context.css";
 
 type ExploreDestination =
   | "home"

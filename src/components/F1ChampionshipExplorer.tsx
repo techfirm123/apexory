@@ -30,6 +30,8 @@ import type {
 
 import "../f1-championship-explorer.css";
 
+import { useExploreReturnLabel } from "./F1ExploreReturnContext";
+
 type StandingView = "drivers" | "constructors";
 
 export type ChampionshipExplorerContext = {
@@ -583,6 +585,8 @@ export default function F1ChampionshipExplorer({
     }, 0);
   };
 
+  const returnLabel = useExploreReturnLabel();
+
   return (
     <div className="page-content championship-explorer-page">
       <header className="championship-explorer-heading">
@@ -593,7 +597,7 @@ export default function F1ChampionshipExplorer({
             onClick={onReturn}
           >
             <ArrowLeft size={14} />
-            F1 HISTORICAL UNIVERSE
+            {returnLabel}
           </button>
 
           <div className="page-eyebrow">

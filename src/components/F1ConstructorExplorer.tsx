@@ -37,6 +37,8 @@ import type {
 
 import "../f1-constructor-explorer.css";
 
+import { useExploreReturnLabel } from "./F1ExploreReturnContext";
+
 const PAGE_SIZE = 25;
 const SEARCH_DEBOUNCE_MS = 200;
 
@@ -754,6 +756,8 @@ export default function F1ConstructorExplorer({
       )
     : 0;
 
+    const returnLabel = useExploreReturnLabel();
+
   return (
     <div className="page-content constructor-explorer-page">
       <div className="constructor-explorer-heading">
@@ -764,7 +768,7 @@ export default function F1ConstructorExplorer({
             onClick={onReturn}
           >
             <ArrowLeft size={14} />
-            F1 HISTORICAL UNIVERSE
+            {returnLabel}
           </button>
 
           <div className="page-eyebrow">
