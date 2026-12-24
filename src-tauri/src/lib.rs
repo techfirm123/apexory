@@ -1,4 +1,5 @@
 mod f1_championship_explorer;
+mod f1_circuit_explorer;
 mod f1_driver_career_highlights;
 mod f1_driver_career_insights;
 mod f1_driver_consistency;
@@ -216,6 +217,9 @@ pub fn run() {
             f1_race_explorer::get_f1_race_season,
             f1_race_explorer::get_f1_race_detail,
             f1_race_intelligence::get_f1_race_intelligence,
+            f1_circuit_explorer::list_f1db_circuits,
+            f1_circuit_explorer::get_f1db_circuit_filter_options,
+            f1_circuit_explorer::get_f1db_circuit,
             f1_library::driver_explorer::list_f1db_drivers,
             f1_library::driver_explorer::get_f1db_driver_filter_options,
             f1_library::driver_explorer::get_f1db_driver,
