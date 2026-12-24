@@ -27,6 +27,8 @@ import type {
   CircuitSummary
 } from "../types/f1-circuits";
 
+import F1CircuitProfile from "./F1CircuitProfile";
+
 import "../f1-circuit-explorer.css";
 
 const PAGE_SIZE = 25;
@@ -115,16 +117,20 @@ function CircuitTypeLabel({
 }
 
 function CircuitListRow({
-  circuit
+  circuit,
+  onSelect
 }: {
   circuit: CircuitSummary;
+  onSelect: (circuitId: string) => void;
 }) {
   return (
-    <div
-      className="circuit-list-row"
-      aria-label={`${circuit.fullName}, ${circuit.placeName}, ${circuit.country}`}
+    <button
+      type="button"
+      className="circuit-list-row circuit-list-row-selectable"
+      onClick={() => onSelect(circuit.id)}
+      aria-label={`Open ${circuit.fullName} profile`}
     >
-      <div className="circuit-list-identity">
+      <span className="circuit-list-identity">
         <span className="circuit-list-mark">
           <Flag size={17} strokeWidth={1.6} />
         </span>
@@ -143,16 +149,16 @@ function CircuitListRow({
             </small>
           )}
         </span>
-      </div>
+      </span>
 
-      <div className="circuit-list-type">
+      <span className="circuit-list-type">
         <CircuitTypeLabel value={circuit.circuitType} />
         <small>
           {circuit.direction === "UNKNOWN"
             ? "Direction not recorded"
             : `${circuit.direction.toLowerCase()} direction`}
         </small>
-      </div>
+      </span>
 
       <span className="circuit-list-history">
         <strong>
@@ -179,7 +185,7 @@ function CircuitListRow({
       <span className="circuit-list-metric">
         {formatNumber(circuit.layoutCount)}
       </span>
-    </div>
+    </button>
   );
 }
 
@@ -205,6 +211,11 @@ export default function F1CircuitExplorer({
   const [sortBy, setSortBy] = useState<CircuitSortBy>("races");
   const [page, setPage] = useState(1);
   const [reloadVersion, setReloadVersion] = useState(0);
+
+  // Profile selection is kept in this component so the directory state
+  // remains intact when the user returns from a circuit profile.
+  const [selectedCircuitId, setSelectedCircuitId] =
+    useState<string | null>(null);
 
   const requestSequence = useRef(0);
 
@@ -399,6 +410,15 @@ export default function F1CircuitExplorer({
   const selectedType = filterOptions?.circuitTypes.find(
     (type) => type.id === circuitType
   );
+
+  if (selectedCircuitId) {
+    return (
+      <F1CircuitProfile
+        circuitId={selectedCircuitId}
+        onBack={() => setSelectedCircuitId(null)}
+      />
+    );
+  }
 
   return (
     <div className="page-content circuit-explorer-page">
@@ -724,6 +744,7 @@ export default function F1CircuitExplorer({
                 <CircuitListRow
                   circuit={circuit}
                   key={circuit.id}
+                  onSelect={setSelectedCircuitId}
                 />
               ))}
             </div>

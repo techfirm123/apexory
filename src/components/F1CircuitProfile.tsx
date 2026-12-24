@@ -1,0 +1,587 @@
+
+import { useEffect, useState } from "react";
+
+import {
+  ArrowLeft,
+  CalendarDays,
+  CheckCircle2,
+  Flag,
+  Gauge,
+  MapPin,
+  Route,
+  Ruler,
+  ShieldCheck,
+  Trophy
+} from "lucide-react";
+
+import { getF1dbCircuit } from "../lib/f1-circuits";
+
+import type {
+  CircuitProfile,
+  CircuitRaceHistory
+} from "../types/f1-circuits";
+
+import "../f1-circuit-profile.css";
+
+function formatNumber(value: number): string {
+  return new Intl.NumberFormat(undefined, {
+    maximumFractionDigits: 0
+  }).format(value);
+}
+
+function formatLength(value: number): string {
+  return `${value.toFixed(3)} km`;
+}
+
+function formatDistance(value: number): string {
+  return `${value.toFixed(3)} km`;
+}
+
+function formatDate(value: string): string {
+  if (!value) {
+    return "Date not recorded";
+  }
+
+  const date = new Date(`${value}T00:00:00Z`);
+
+  if (Number.isNaN(date.getTime())) {
+    return value;
+  }
+
+  return new Intl.DateTimeFormat(undefined, {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC"
+  }).format(date);
+}
+
+function formatYearRange(
+  firstYear: number | null,
+  lastYear: number | null
+): string {
+  if (firstYear === null || lastYear === null) {
+    return "No recorded races";
+  }
+
+  return firstYear === lastYear
+    ? String(firstYear)
+    : `${firstYear} — ${lastYear}`;
+}
+
+function formatCircuitType(value: string): string {
+  switch (value) {
+    case "RACE":
+      return "Race circuit";
+    case "ROAD":
+      return "Road circuit";
+    case "STREET":
+      return "Street circuit";
+    default:
+      return value.replaceAll("_", " ").toLowerCase();
+  }
+}
+
+function formatDirection(value: string): string {
+  if (value === "UNKNOWN") {
+    return "Direction not recorded";
+  }
+
+  return `${value.toLowerCase()} direction`;
+}
+
+function CircuitProfileState({
+  title,
+  message,
+  error,
+  onRetry
+}: {
+  title: string;
+  message: string;
+  error?: boolean;
+  onRetry?: () => void;
+}) {
+  return (
+    <div
+      className={`circuit-profile-state ${
+        error ? "circuit-profile-state-error" : ""
+      }`}
+      role={error ? "alert" : "status"}
+    >
+      {error ? (
+        <ShieldCheck size={25} />
+      ) : (
+        <span className="circuit-profile-state-spinner" />
+      )}
+
+      <strong>{title}</strong>
+      <p>{message}</p>
+
+      {onRetry && (
+        <button type="button" onClick={onRetry}>
+          Retry profile
+        </button>
+      )}
+    </div>
+  );
+}
+
+function CircuitTypeBadge({ value }: { value: string }) {
+  return (
+    <span
+      className={`circuit-profile-type circuit-profile-type-${value.toLowerCase()}`}
+    >
+      <span />
+      {formatCircuitType(value)}
+    </span>
+  );
+}
+
+function CircuitRaceRow({
+  race
+}: {
+  race: CircuitRaceHistory;
+}) {
+  return (
+    <article className="circuit-race-entry">
+      <div className="circuit-race-year">
+        <strong>{race.year}</strong>
+        <span>ROUND {race.round}</span>
+      </div>
+
+      <div className="circuit-race-main">
+        <strong>{race.grandPrixFullName}</strong>
+        <span>{race.officialName}</span>
+        <small>{formatDate(race.date)}</small>
+      </div>
+
+      <div className="circuit-race-layout">
+        <span>LAYOUT</span>
+        <strong>{race.circuitLayoutId}</strong>
+      </div>
+
+      <div className="circuit-race-metrics">
+        <span>
+          <Ruler size={12} />
+          {formatLength(race.courseLength)}
+        </span>
+        <span>
+          <Route size={12} />
+          {formatNumber(race.turns)} turns
+        </span>
+        <span>
+          <Flag size={12} />
+          {formatNumber(race.laps)} laps
+        </span>
+        <span>
+          <Gauge size={12} />
+          {formatDistance(race.distance)}
+        </span>
+      </div>
+    </article>
+  );
+}
+
+export default function F1CircuitProfile({
+  circuitId,
+  onBack
+}: {
+  circuitId: string;
+  onBack: () => void;
+}) {
+  const [profile, setProfile] = useState<CircuitProfile | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [showAllRaces, setShowAllRaces] = useState(false);
+  const [reloadVersion, setReloadVersion] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+
+    setLoading(true);
+    setError(null);
+
+    void getF1dbCircuit(circuitId)
+      .then((result) => {
+        if (active) {
+          setProfile(result);
+          setError(null);
+        }
+      })
+      .catch((cause: unknown) => {
+        if (active) {
+          setError(
+            cause instanceof Error ? cause.message : String(cause)
+          );
+        }
+      })
+      .finally(() => {
+        if (active) {
+          setLoading(false);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [circuitId, reloadVersion]);
+
+  useEffect(() => {
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        onBack();
+      }
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [onBack]);
+
+  const circuit = profile?.circuit;
+  const raceHistory = profile?.raceHistory ?? [];
+  const visibleRaces = showAllRaces
+    ? raceHistory
+    : raceHistory.slice(0, 20);
+
+  const statistics = circuit
+    ? [
+        {
+          label: "FORMULA 1 RACES",
+          value: formatNumber(circuit.totalRacesHeld),
+          icon: Flag
+        },
+        {
+          label: "LAYOUT CONFIGURATIONS",
+          value: formatNumber(circuit.layoutCount),
+          icon: Route
+        },
+        {
+          label: "CURRENT LENGTH",
+          value: formatLength(circuit.length),
+          icon: Ruler
+        },
+        {
+          label: "CURRENT TURNS",
+          value: formatNumber(circuit.turns),
+          icon: Gauge
+        }
+      ]
+    : [];
+
+  return (
+    <div className="page-content circuit-profile-page">
+      <div className="circuit-profile-topbar">
+        <button
+          type="button"
+          className="circuit-profile-back"
+          onClick={onBack}
+        >
+          <ArrowLeft size={14} />
+          CIRCUIT DIRECTORY
+        </button>
+
+        <div className="circuit-profile-source">
+          <span />
+          <div>
+            <strong>F1DB HISTORICAL RECORD</strong>
+            <small>
+              {profile?.sourceVersion ?? "LOCAL SNAPSHOT"}
+            </small>
+          </div>
+        </div>
+      </div>
+
+      {loading && (
+        <CircuitProfileState
+          title="Opening circuit archive"
+          message="Reading circuit identity, layout configurations and race history from the local F1DB snapshot..."
+        />
+      )}
+
+      {error && !loading && (
+        <CircuitProfileState
+          title="Circuit profile unavailable"
+          message={error}
+          error
+          onRetry={() => setReloadVersion((value) => value + 1)}
+        />
+      )}
+
+      {circuit && !loading && !error && profile && (
+        <>
+          <section className="circuit-profile-hero">
+            <div className="circuit-profile-hero-copy">
+              <span className="circuit-profile-eyebrow">
+                THE CIRCUIT ARCHIVE
+              </span>
+
+              <h1 id="circuit-profile-title">
+                {circuit.fullName}
+              </h1>
+
+              <div className="circuit-profile-location">
+                <MapPin size={15} />
+                <span>
+                  {circuit.placeName}, {circuit.country}
+                </span>
+              </div>
+
+              {circuit.previousNames && (
+                <p className="circuit-profile-former-names">
+                  <span>PREVIOUSLY KNOWN AS</span>
+                  {circuit.previousNames}
+                </p>
+              )}
+
+              <div className="circuit-profile-badges">
+                <CircuitTypeBadge value={circuit.circuitType} />
+                <span className="circuit-profile-direction">
+                  {formatDirection(circuit.direction)}
+                </span>
+              </div>
+            </div>
+
+            <div className="circuit-profile-hero-mark">
+              <span className="circuit-profile-hero-ring circuit-profile-hero-ring-one" />
+              <span className="circuit-profile-hero-ring circuit-profile-hero-ring-two" />
+              <span className="circuit-profile-hero-ring circuit-profile-hero-ring-three" />
+              <div>
+                <MapPin size={31} strokeWidth={1.3} />
+                <small>F1 VENUE</small>
+              </div>
+              <span className="circuit-profile-coordinates">
+                {circuit.latitude.toFixed(4)}° / {circuit.longitude.toFixed(4)}°
+              </span>
+            </div>
+          </section>
+
+          <section className="circuit-profile-statistics">
+            {statistics.map((statistic) => {
+              const Icon = statistic.icon;
+
+              return (
+                <div
+                  className="circuit-profile-stat"
+                  key={statistic.label}
+                >
+                  <span className="circuit-profile-stat-icon">
+                    <Icon size={16} />
+                  </span>
+                  <strong>{statistic.value}</strong>
+                  <small>{statistic.label}</small>
+                </div>
+              );
+            })}
+          </section>
+
+          <section className="circuit-profile-history-strip">
+            <div>
+              <CalendarDays size={16} />
+              <span>RECORDED RACE HISTORY</span>
+            </div>
+            <strong>
+              {formatYearRange(
+                circuit.firstRaceYear,
+                circuit.lastRaceYear
+              )}
+            </strong>
+            <small>
+              {circuit.firstRaceYear !== null &&
+              circuit.lastRaceYear !== null
+                ? `${circuit.lastRaceYear - circuit.firstRaceYear + 1} calendar years between first and latest recorded race`
+                : "No race dates recorded for this circuit"}
+            </small>
+          </section>
+
+          <section className="circuit-profile-section">
+            <div className="circuit-profile-section-heading">
+              <div>
+                <span>01 / CONFIGURATION HISTORY</span>
+                <h2>How the circuit has evolved</h2>
+                <p>
+                  Recorded circuit layouts and the race history associated
+                  with each configuration.
+                </p>
+              </div>
+              <span className="circuit-profile-section-count">
+                {profile.layouts.length} LAYOUTS
+              </span>
+            </div>
+
+            {profile.layouts.length === 0 ? (
+              <div className="circuit-profile-empty">
+                No layout configurations are recorded for this circuit.
+              </div>
+            ) : (
+              <div className="circuit-layout-list">
+                {profile.layouts.map((layout, index) => (
+                  <article
+                    className={`circuit-layout-card ${
+                      layout.effective
+                        ? "circuit-layout-card-effective"
+                        : ""
+                    }`}
+                    key={layout.id}
+                  >
+                    <div className="circuit-layout-index">
+                      {String(index + 1).padStart(2, "0")}
+                    </div>
+
+                    <div className="circuit-layout-identity">
+                      <div>
+                        <strong>{layout.id}</strong>
+                        {layout.effective && (
+                          <span className="circuit-layout-current">
+                            CURRENT CONFIGURATION
+                          </span>
+                        )}
+                      </div>
+                      <small>
+                        {formatYearRange(
+                          layout.firstRaceYear,
+                          layout.lastRaceYear
+                        )}
+                      </small>
+                    </div>
+
+                    <div className="circuit-layout-facts">
+                      <span>
+                        <Ruler size={13} />
+                        <strong>{formatLength(layout.length)}</strong>
+                        <small>LENGTH</small>
+                      </span>
+                      <span>
+                        <Route size={13} />
+                        <strong>{formatNumber(layout.turns)}</strong>
+                        <small>TURNS</small>
+                      </span>
+                      <span>
+                        <Flag size={13} />
+                        <strong>{formatNumber(layout.raceCount)}</strong>
+                        <small>RACES</small>
+                      </span>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+          </section>
+
+          <section className="circuit-profile-section">
+            <div className="circuit-profile-section-heading">
+              <div>
+                <span>02 / EVENT HERITAGE</span>
+                <h2>Grand Prix hosted here</h2>
+                <p>
+                  Every Grand Prix identity associated with this venue,
+                  including its recorded span and number of races.
+                </p>
+              </div>
+              <span className="circuit-profile-section-count">
+                {profile.grandPrixHistory.length} EVENTS
+              </span>
+            </div>
+
+            {profile.grandPrixHistory.length === 0 ? (
+              <div className="circuit-profile-empty">
+                No Grand Prix history is recorded for this circuit.
+              </div>
+            ) : (
+              <div className="circuit-grand-prix-list">
+                {profile.grandPrixHistory.map((event, index) => (
+                  <article
+                    className="circuit-grand-prix-card"
+                    key={event.grandPrixId}
+                  >
+                    <span className="circuit-grand-prix-index">
+                      {String(index + 1).padStart(2, "0")}
+                    </span>
+
+                    <div className="circuit-grand-prix-identity">
+                      <strong>{event.grandPrixFullName}</strong>
+                      <small>
+                        {formatDate(event.firstRaceDate)}
+                        {" — "}
+                        {formatDate(event.lastRaceDate)}
+                      </small>
+                    </div>
+
+                    <div className="circuit-grand-prix-span">
+                      <span>RECORDED SPAN</span>
+                      <strong>
+                        {formatYearRange(
+                          event.firstYear,
+                          event.lastYear
+                        )}
+                      </strong>
+                    </div>
+
+                    <div className="circuit-grand-prix-count">
+                      <Trophy size={14} />
+                      <strong>{formatNumber(event.raceCount)}</strong>
+                      <small>RACES</small>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+          </section>
+
+          <section className="circuit-profile-section circuit-profile-races-section">
+            <div className="circuit-profile-section-heading">
+              <div>
+                <span>03 / THE RACE ARCHIVE</span>
+                <h2>Every recorded race</h2>
+                <p>
+                  Individual race records retain the layout, course
+                  measurements, laps and distance recorded for that event.
+                </p>
+              </div>
+              <span className="circuit-profile-section-count">
+                {formatNumber(raceHistory.length)} RACES
+              </span>
+            </div>
+
+            {raceHistory.length === 0 ? (
+              <div className="circuit-profile-empty">
+                No individual race records are available for this circuit.
+              </div>
+            ) : (
+              <>
+                <div className="circuit-race-list">
+                  {visibleRaces.map((race) => (
+                    <CircuitRaceRow key={race.id} race={race} />
+                  ))}
+                </div>
+
+                {raceHistory.length > 20 && (
+                  <button
+                    type="button"
+                    className="circuit-race-expand"
+                    onClick={() => setShowAllRaces((value) => !value)}
+                  >
+                    {showAllRaces
+                      ? "SHOW RECENT 20 RACES"
+                      : `SHOW ALL ${formatNumber(raceHistory.length)} RACES`}
+                    <span>{showAllRaces ? "−" : "+"}</span>
+                  </button>
+                )}
+              </>
+            )}
+          </section>
+
+          <footer className="circuit-profile-footnote">
+            <CheckCircle2 size={14} />
+            <span>
+              Read-only historical record · Data from the installed F1DB
+              snapshot · Event measurements reflect each recorded race
+            </span>
+          </footer>
+        </>
+      )}
+    </div>
+  );
+}
