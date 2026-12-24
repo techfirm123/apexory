@@ -1,0 +1,34 @@
+
+/*
+ * Standalone Explore navigation labels.
+ *
+ * The explorer components are also reused inside the Historical Universe.
+ * Scope this visual override to standalone entry only, so nested navigation
+ * keeps its existing F1 HISTORICAL UNIVERSE label.
+ */
+
+.explore-standalone-entry .race-back-link,
+.explore-standalone-entry .constructor-back-link,
+.explore-standalone-entry .championship-back-link {
+  font-size: 0;
+}
+
+.explore-standalone-entry .race-back-link::after,
+.explore-standalone-entry .constructor-back-link::after,
+.explore-standalone-entry .championship-back-link::after {
+  content: "EXPLORE";
+  display: inline-block;
+  font-size: 8px;
+  line-height: 1.4;
+  letter-spacing: inherit;
+  font-weight: 800;
+}
+
+/*
+ * Keep keyboard focus visible on the original interactive back buttons.
+ */
+.explore-standalone-entry .race-back-link:focus-visible,
+.explore-standalone-entry .constructor-back-link:focus-visible,
+.explore-standalone-entry .championship-back-link:focus-visible {
+  outline-offset: 4px;
+}

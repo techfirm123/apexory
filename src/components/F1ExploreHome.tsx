@@ -28,7 +28,9 @@ import type { ChampionshipExplorerContext } from "./F1ChampionshipExplorer";
 import type { RaceExplorerContext } from "../types/f1-races";
 
 import "./f1-explore-home.css";
+import "../f1-explore-navigation-context.css";
 import "../f1-race-circuit-navigation.css";
+import "../f1-explore-navigation-context.css";
 
 type ExploreDestination =
   | "home"
@@ -325,41 +327,47 @@ export default function F1ExploreHome({
 
   if (destination === "constructors") {
     return (
-      <F1ConstructorExplorer
-        initialConstructorId={selectedConstructorId}
-        onReturn={returnToOrigin}
-        onOpenDriver={openDriver}
-      />
+      <div className="explore-standalone-entry">
+        <F1ConstructorExplorer
+          initialConstructorId={selectedConstructorId}
+          onReturn={returnToOrigin}
+          onOpenDriver={openDriver}
+        />
+      </div>
     );
   }
 
   if (destination === "championships") {
     return (
-      <F1ChampionshipExplorer
-        initialYear={championshipContext.selectedYear}
-        initialView={championshipContext.activeView}
-        onContextChange={setChampionshipContext}
-        onReturn={returnToExplore}
-        onOpenDriver={openDriver}
-        onOpenConstructor={openConstructor}
-      />
+      <div className="explore-standalone-entry">
+        <F1ChampionshipExplorer
+          initialYear={championshipContext.selectedYear}
+          initialView={championshipContext.activeView}
+          onContextChange={setChampionshipContext}
+          onReturn={returnToExplore}
+          onOpenDriver={openDriver}
+          onOpenConstructor={openConstructor}
+        />
+      </div>
     );
   }
 
   if (destination === "races") {
     return (
-      <CircuitRaceNavigationProvider value={circuitNavigation}>
-        <F1RaceExplorerCircuitBridge
-          initialYear={raceContext.selectedYear}
-          initialRaceId={raceContext.selectedRaceId}
-          initialView={raceContext.activeView}
-          onContextChange={setRaceContext}
-          onReturn={returnToExplore}
-          onOpenDriver={openDriver}
-          onOpenConstructor={openConstructor}
-          onOpenCircuit={openCircuitFromRace}
-        />
-      </CircuitRaceNavigationProvider>
+      <div className="explore-standalone-entry">
+        <CircuitRaceNavigationProvider value={circuitNavigation}>
+          <F1RaceExplorerCircuitBridge
+            initialYear={raceContext.selectedYear}
+            initialRaceId={raceContext.selectedRaceId}
+            initialView={raceContext.activeView}
+            onContextChange={setRaceContext}
+            onReturn={returnToExplore}
+            onOpenDriver={openDriver}
+            onOpenConstructor={openConstructor}
+            onOpenCircuit={openCircuitFromRace}
+          />
+        </CircuitRaceNavigationProvider>
+      </div>
     );
   }
 
