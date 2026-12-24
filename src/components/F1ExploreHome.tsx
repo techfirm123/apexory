@@ -16,6 +16,7 @@ import F1HistoricalUniverse from "./F1HistoricalUniverse";
 import F1ConstructorExplorer from "./F1ConstructorExplorer";
 import F1ChampionshipExplorer from "./F1ChampionshipExplorer";
 import F1RaceExplorer from "./F1RaceExplorer";
+import F1CircuitExplorer from "./F1CircuitExplorer";
 
 import type { ChampionshipExplorerContext } from "./F1ChampionshipExplorer";
 import type { RaceExplorerContext } from "../types/f1-races";
@@ -27,10 +28,11 @@ type ExploreDestination =
   | "drivers"
   | "constructors"
   | "championships"
-  | "races";
+  | "races"
+  | "circuits";
 
 type ExploreCategory = {
-  id: ExploreDestination | "circuits";
+  id: ExploreDestination;
   title: string;
   description: string;
   eyebrow: string;
@@ -77,7 +79,7 @@ const categories: ExploreCategory[] = [
     description: "The venues, layouts and locations behind Formula 1 history.",
     eyebrow: "THE PLACES",
     icon: MapPin,
-    available: false
+    available: true
   }
 ];
 
@@ -182,6 +184,10 @@ export default function F1ExploreHome({
     setSelectedDriverId(null);
     setDriverOpenedFromConstructor(false);
     setDestination("constructors");
+  }
+
+  if (destination === "circuits") {
+    return <F1CircuitExplorer onReturn={returnToExplore} />;
   }
 
   if (destination === "drivers") {
@@ -322,7 +328,7 @@ export default function F1ExploreHome({
                 }`}
                 key={category.id}
                 onClick={() => {
-                  if (category.id !== "circuits") {
+                  if (category.available) {
                     openDestination(category.id);
                   }
                 }}
@@ -397,8 +403,8 @@ export default function F1ExploreHome({
         <span>
           Historical information is read from the locally installed F1DB
           dataset. Each available explorer uses its own historical records.
-          Circuit exploration will be introduced when its dedicated
-          data experience is ready.
+          Circuit directories, layout histories and profiles are being
+          introduced as part of the circuit exploration experience.
         </span>
       </footer>
     </div>
